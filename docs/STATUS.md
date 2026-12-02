@@ -24,3 +24,7 @@
 ## Resume Instructions (Next Session — M3)
 1. Read `docs/CHARTER.md` and `docs/STATUS.md`, run `python3 bench/scoreboard`.
 2. M3 engineering backlog: native Linux `AF_CAN` live socket binding inside `fb-live`, FlexRay/SOME-IP-SD ARXML communication matrices, signed Tauri desktop releases. (Completed in M2+: `sc-domain:fieldbench.dev` verified in GSC + sitemap submitted; VS Code extension `fieldbench.fieldbench` `0.2.1` published to VS Code Marketplace with DNS-verified publisher `fieldbench`.)
+
+## Community & Directory Listings (2026-12-02)
+
+- `iDoka/awesome-canbus` PR #82 (open): https://github.com/iDoka/awesome-canbus/pull/82
