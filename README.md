@@ -97,8 +97,8 @@ node web/build.mjs
 
 Fieldbench uses an open-core / dual-licensing model ([LICENSE.md](LICENSE.md)):
 - **Community (Free):** Apache-2.0 core engine crates, browser WASM trace/DBC viewer & oscilloscope, CLI schema linter & trace decoder (up to 100,000 frames).
-- **Pro ($490/seat/yr or $590 perpetual offline Ed25519 key):** Unlimited traces, binary MF4/BLF/ARXML export, Restbus & virtual bus simulator, Vector CAPL transpiler, UDS/OBD-II/XCP diagnostics + flashing, STL assertion engine, desktop + browser workbench.
-- **Team ($1,990/yr, 5 seats):** Everything in Pro + headless CI/HIL runners, JUnit/SARIF/HTML compliance reports, Hosted Team Trace Hub with shareable permalinks & regression diffing.
+- **Pro ($490/seat/yr or $1,290 perpetual offline Ed25519 key):** Unlimited traces, binary MF4/BLF/ARXML export, Restbus & virtual bus simulator, Vector CAPL transpiler, UDS/OBD-II/XCP diagnostics + flashing, STL assertion engine + 1-seat CLI CI reports (JUnit/SARIF/HTML), desktop + browser workbench.
+- **Team ($1,990/yr, 5 seats):** Everything in Pro for 5 engineers & CI runners + Hosted Team Trace Hub with shareable permalinks, baselines & regression diffing.
 - **Site / Enterprise ($6,900/yr):** Unlimited seats, self-hosted Team Hub, fleet HIL CI runners, custom E2E/protocol plugins.
 
 Offline keys (`FB1-...`) are cryptographically signed with Ed25519 and verified 100% locally with zero phone-home telemetry.

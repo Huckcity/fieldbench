@@ -45,7 +45,7 @@ All 16 parser groups passed a 240,000-input release fuzz sweep with 0 panics. Ev
 - Native Linux SocketCAN, Lawicel SLCAN, and CRC-16 UDP/TCP CAN bridges are included; proprietary Windows vendor DLLs (Vector XL-API / PEAK PCAN-Basic) are not bundled.
 - MDF4 & ARXML cover CAN/CAN-FD system extracts and standard `##DT`/`##DZ` blocks (FlexRay/MOST/SecOC MACs are not yet covered).
 
-**Business model:** Apache-2.0 core Rust crates + free browser WASM viewer/evaluator and free CLI (up to 100k frames). Paid offline Ed25519 keys ($490/yr Pro or $590 perpetual; $1,990/yr Team 5 seats + CI/Hub) unlock unlimited traces, binary BLF/MF4 export, Restbus/CAPL/UDS/STL CLI automation, and CI compliance reports — zero USB dongles, zero phone-home.
+**Business model:** Apache-2.0 core Rust crates + free browser WASM viewer/evaluator and free CLI (up to 100k frames). Paid offline Ed25519 keys ($490/yr Pro or $1,290 perpetual; $1,990/yr Team 5 seats + Hub) unlock unlimited traces, binary BLF/MF4 export, Restbus/CAPL/UDS/STL CLI automation, and JUnit/SARIF/HTML CI reports — zero USB dongles, zero phone-home.
 
 If you drop a weird real-world DBC, ARXML, BLF, or MF4 file into the browser tab and hit an edge case, I'd genuinely love to hear about it.
 

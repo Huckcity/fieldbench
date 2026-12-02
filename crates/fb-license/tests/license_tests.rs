@@ -466,10 +466,7 @@ fn tier_gate_full_feature_matrix_across_all_tiers() {
     );
     for feat in all_features {
         let allowed = TierGate::check_feature(&pro_status, feat).is_ok();
-        let expected = !matches!(
-            feat,
-            LicenseFeature::CiReports | LicenseFeature::TeamHub | LicenseFeature::FleetHil
-        );
+        let expected = !matches!(feat, LicenseFeature::TeamHub | LicenseFeature::FleetHil);
         assert_eq!(allowed, expected, "Pro mismatch on {feat:?}");
     }
 
@@ -516,6 +513,10 @@ fn tier_gate_required_tier_and_feature_names() {
     );
     assert_eq!(
         TierGate::required_tier_for(LicenseFeature::CiReports),
+        LicenseTier::Pro
+    );
+    assert_eq!(
+        TierGate::required_tier_for(LicenseFeature::TeamHub),
         LicenseTier::Team
     );
     assert_eq!(

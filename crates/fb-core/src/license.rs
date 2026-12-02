@@ -38,6 +38,7 @@ impl LicenseTier {
                     | LicenseFeature::CaplTranspile
                     | LicenseFeature::UdsFlash
                     | LicenseFeature::StlAssertions
+                    | LicenseFeature::CiReports
             ),
             LicenseTier::Team => !matches!(feature, LicenseFeature::FleetHil),
             LicenseTier::Site => true,
@@ -84,8 +85,9 @@ mod tests {
     fn tier_feature_matrix_monotonic() {
         assert!(!LicenseTier::Free.includes(LicenseFeature::RestbusSim));
         assert!(LicenseTier::Pro.includes(LicenseFeature::RestbusSim));
-        assert!(!LicenseTier::Pro.includes(LicenseFeature::CiReports));
-        assert!(LicenseTier::Team.includes(LicenseFeature::CiReports));
+        assert!(LicenseTier::Pro.includes(LicenseFeature::CiReports));
+        assert!(!LicenseTier::Pro.includes(LicenseFeature::TeamHub));
+        assert!(LicenseTier::Team.includes(LicenseFeature::TeamHub));
         assert!(!LicenseTier::Team.includes(LicenseFeature::FleetHil));
         assert!(LicenseTier::Site.includes(LicenseFeature::FleetHil));
     }

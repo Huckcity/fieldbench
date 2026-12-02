@@ -26,7 +26,7 @@ const PREVIEW_SIGNALS = [
 
 const LIVE_DEFAULT_LINKS = {
   pro: "https://buy.stripe.com/fZueVeaJSc3L93X5PT9fW0P",
-  pro_perpetual: "https://buy.stripe.com/6oUfZi19i4Bj6VPceh9fW0Q",
+  pro_perpetual: "https://buy.stripe.com/9B65kE9FOffXcg9dil9fW0W",
   team: "https://buy.stripe.com/4gMfZi05e7Nv7ZTgux9fW0R",
   site: "https://buy.stripe.com/6oU6oI8BKffX6VPdil9fW0S",
 };

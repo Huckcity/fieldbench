@@ -24,10 +24,10 @@ import {
 } from "./wasm_bridge.js";
 
 const REPORT_EXPORTS = [
-  { kind: "markdown", label: "Markdown Summary", ext: "md", mime: "text/markdown;charset=utf-8", team: false },
-  { kind: "junit", label: "JUnit XML", ext: "xml", mime: "application/xml;charset=utf-8", team: true },
-  { kind: "sarif", label: "SARIF 2.1 JSON", ext: "sarif.json", mime: "application/json;charset=utf-8", team: true },
-  { kind: "html", label: "Standalone HTML", ext: "html", mime: "text/html;charset=utf-8", team: true },
+  { kind: "markdown", label: "Markdown Summary", ext: "md", mime: "text/markdown;charset=utf-8", pro: false },
+  { kind: "junit", label: "JUnit XML", ext: "xml", mime: "application/xml;charset=utf-8", pro: true },
+  { kind: "sarif", label: "SARIF 2.1 JSON", ext: "sarif.json", mime: "application/json;charset=utf-8", pro: true },
+  { kind: "html", label: "Standalone HTML", ext: "html", mime: "text/html;charset=utf-8", pro: true },
 ];
 
 export function initStlView(root, actions) {
@@ -69,13 +69,13 @@ export function initStlView(root, actions) {
         <div class="panel">
           <div class="panel-header">
             <h3 class="panel-title">Export CI Compliance Reports</h3>
-            <span class="panel-subtitle">Markdown free · JUnit / SARIF / HTML unlock with Team</span>
+            <span class="panel-subtitle">Markdown free · JUnit / SARIF / HTML unlock with Pro ($490/yr)</span>
           </div>
           <div class="panel-body">
             <div class="toolbar" id="stl-export-toolbar">
               ${REPORT_EXPORTS.map(
                 (r) => `<button type="button" class="btn btn-sm" data-export-report="${r.kind}">
-                  ${esc(r.label)}${r.team ? ` <span class="tier-tag tier-tag-team">TEAM</span>` : ""}
+                  ${esc(r.label)}${r.pro ? ` <span class="tier-tag tier-tag-pro">PRO</span>` : ""}
                 </button>`
               ).join("")}
             </div>
@@ -293,10 +293,10 @@ export function initStlView(root, actions) {
     btn.addEventListener("click", () => {
       const kind = btn.dataset.exportReport;
       const meta = REPORT_EXPORTS.find((r) => r.kind === kind);
-      if (meta?.team && !hasFeature("ci_reports")) {
+      if (meta?.pro && !hasFeature("ci_reports")) {
         actions?.openLicenseModal(
-          "team",
-          `${meta.label} compliance exports unlock with Team ($1,990/yr · 5 seats + headless CI runners). Markdown Summary export is free.`
+          "pro",
+          `${meta.label} compliance exports unlock with Pro ($490/yr or $1,290 perpetual — 1-seat CLI & browser) or Team ($1,990/yr · 5 seats + Hosted Hub). Markdown Summary export is free.`
         );
         return;
       }

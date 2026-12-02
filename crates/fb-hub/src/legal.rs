@@ -130,7 +130,7 @@ pub async fn terms_page() -> Html<String> {
   <p>Fieldbench is provided by {entity}, contact <a href="mailto:{email}" style="color:var(--cyan)">{email}</a>. Fieldbench is a bus engineering platform covering schema analysis, trace decoding, simulation, diagnostics, Signal Temporal Logic assertions, offline Ed25519 licensing, and the hosted Team Trace Hub.</p>
 
   <h2>2. Pricing &amp; Billing</h2>
-  <p>Paid plans — Pro ($490/seat/year or $590 perpetual offline key), Team ($1,990/year for 5 seats), and Site / Enterprise ($6,900/year) — are billed in advance through Stripe, Inc. Failed payments are retried for 7 days with notice; after that the hosted account becomes read-only until payment succeeds.</p>
+  <p>Paid plans — Pro ($490/seat/year or $1,290 perpetual offline key), Team ($1,990/year for 5 seats), and Site / Enterprise ($6,900/year) — are billed in advance through Stripe, Inc. Failed payments are retried for 7 days with notice; after that the hosted account becomes read-only until payment succeeds.</p>
 
   <h2>3. Your Data &amp; Ownership</h2>
   <p>You own the schemas, bus traces, assertion suites, and compliance reports you create and may export them at any time; we process them strictly to run the service.</p>

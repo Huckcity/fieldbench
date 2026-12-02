@@ -21,7 +21,7 @@ const ALL_FEATURES = [
   { key: "capl_transpile", label: "Vector CAPL Transpiler", tier: "Pro+" },
   { key: "uds_flash", label: "ISO 14229 UDS Flasher", tier: "Pro+" },
   { key: "stl_assertions", label: "STL Temporal Assertions", tier: "Pro+" },
-  { key: "ci_reports", label: "CI Reports (JUnit/SARIF)", tier: "Team+" },
+  { key: "ci_reports", label: "CI Reports (JUnit/SARIF)", tier: "Pro+" },
   { key: "team_hub", label: "Team Trace Hub Sync", tier: "Team+" },
   { key: "fleet_hil", label: "Fleet HIL Runners", tier: "Site" },
 ];

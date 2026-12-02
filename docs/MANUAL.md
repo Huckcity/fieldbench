@@ -367,8 +367,8 @@ Fieldbench licenses are self-contained Ed25519-signed tokens verified **100% off
 | Tier | Price | Features Unlocked |
 |---|---|---|
 | **Free / Community** | $0 | Open CLI DBC linter & trace decoder (up to 100k frames), zero-install browser WASM viewer/plotter, open `fb-core` IR types. |
-| **Pro** | $490/seat/yr ($590 perpetual) | `unlimited_trace`, `mf4_blf_export`, `restbus_sim`, `capl_transpile`, `uds_flash`, `stl_assertions`. |
-| **Team** | $1,990/yr (5 seats) | All Pro features + `ci_reports` (JUnit/SARIF/HTML) + `team_hub` (Hosted/Self-Hosted Trace Hub + permalinks). |
+| **Pro** | $490/seat/yr ($1,290 perpetual) | `unlimited_trace`, `mf4_blf_export`, `restbus_sim`, `capl_transpile`, `uds_flash`, `stl_assertions`, `ci_reports` (1-seat JUnit/SARIF/HTML). |
+| **Team** | $1,990/yr (5 seats) | All Pro features for 5 seats + `team_hub` (Hosted/Self-Hosted Trace Hub + permalinks + multi-run diffing). |
 | **Site / Enterprise** | $6,900/yr | Unlimited seats at one org + `fleet_hil` runners + self-hosted Hub. |
 
 Configure a key in CI via environment variable or file:

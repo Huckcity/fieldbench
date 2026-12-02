@@ -2,9 +2,14 @@
   "name": "fieldbench",
   "displayName": "Fieldbench — DBC, STL & Bus Script",
   "description": "Syntax highlighting, snippets, live DBC schema linting (FB001–FB015), STL assertion runner, and Vector CAPL transpiler for Fieldbench.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "fieldbench",
   "license": "Apache-2.0",
+  "homepage": "https://fieldbench.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Huckcity/fieldbench.git"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },

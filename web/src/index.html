@@ -53,7 +53,7 @@
       {
         "@type": "Offer",
         "name": "Pro Perpetual",
-        "price": "590",
+        "price": "1290",
         "priceCurrency": "USD"
       },
       {
@@ -287,7 +287,7 @@
               <tbody>
                 <tr>
                   <td><strong>Price / Licensing</strong></td>
-                  <td class="mono text-pass">$0 Community · $490/yr Pro ($590 perpetual) · $1,990/yr Team (5 seats) · Offline Ed25519 key</td>
+                  <td class="mono text-pass">$0 Community · $490/yr Pro ($1,290 perpetual) · $1,990/yr Team (5 seats) · Offline Ed25519 key</td>
                   <td class="mono muted">$5,500–$38,000/seat/yr · USB hardware dongle locked</td>
                   <td class="mono muted">$650–$1,790/seat + paid add-ins</td>
                   <td class="mono muted">Free OSS</td>
@@ -383,19 +383,18 @@
                   <div class="price-tier"><span>Pro</span><span class="pill pill-amber-solid">BENCH STANDARD</span></div>
                   <div>
                     <div class="price-amount">$490<span style="font-size:13px;font-weight:400;color:var(--ink-muted);">/seat/yr</span></div>
-                    <div class="price-sub">1 engineer seat · Offline Ed25519 key · $590 perpetual option</div>
+                    <div class="price-sub">1 engineer seat · Offline Ed25519 key · $1,290 perpetual option</div>
                   </div>
                   <ul class="price-list">
                     <li>Unlimited trace sizes + binary BLF/MF4/ARXML export</li>
-                    <li>Restbus &amp; fault-injection simulator</li>
-                    <li>Vector CAPL → FBS transpiler</li>
+                    <li>Restbus &amp; fault-injection simulator + CAPL transpiler</li>
                     <li>ISO 14229 UDS/OBD-II/XCP + firmware flashing</li>
-                    <li>Quantitative STL temporal assertion engine</li>
+                    <li>Quantitative STL engine + 1-seat CLI CI reports (JUnit / SARIF / HTML)</li>
                   </ul>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:6px;">
                   <a class="btn btn-primary" data-buy-link="pro" href="https://buy.stripe.com/fZueVeaJSc3L93X5PT9fW0P" target="_blank" rel="noopener noreferrer">Buy Pro ($490/yr)</a>
-                  <a class="btn btn-sm" data-buy-link="pro_perpetual" href="https://buy.stripe.com/6oUfZi19i4Bj6VPceh9fW0Q" target="_blank" rel="noopener noreferrer">Buy Perpetual Offline Key ($590)</a>
+                  <a class="btn btn-sm" data-buy-link="pro_perpetual" href="https://buy.stripe.com/9B65kE9FOffXcg9dil9fW0W" target="_blank" rel="noopener noreferrer">Buy Perpetual Offline Key ($1,290)</a>
                 </div>
               </div>
 
@@ -404,14 +403,13 @@
                   <div class="price-tier"><span>Team</span><span class="pill pill-cyan">5 SEATS</span></div>
                   <div>
                     <div class="price-amount">$1,990<span style="font-size:13px;font-weight:400;color:var(--ink-muted);">/yr</span></div>
-                    <div class="price-sub">$398/seat/yr · Offline keys + CI + Hub</div>
+                    <div class="price-sub">$398/seat/yr · 5 Seats + Shared CI + Hub</div>
                   </div>
                   <ul class="price-list">
-                    <li>Everything in Pro for 5 engineers</li>
-                    <li>Headless Linux/macOS/Windows CI runners</li>
-                    <li>JUnit XML, SARIF 2.1 &amp; HTML compliance reports</li>
-                    <li>Hosted Team Trace Hub + shareable permalinks</li>
-                    <li>Automated trace regression diffing</li>
+                    <li>Everything in Pro for 5 engineers &amp; CI runners</li>
+                    <li>Hosted Team Trace Hub + shareable trace permalinks</li>
+                    <li>Automated multi-run trace regression diffing</li>
+                    <li>Shared project schemas, baselines &amp; audit trail</li>
                   </ul>
                 </div>
                 <a class="btn" data-buy-link="team" href="https://buy.stripe.com/4gMfZi05e7Nv7ZTgux9fW0R" target="_blank" rel="noopener noreferrer">Buy Team ($1,990/yr)</a>
@@ -472,7 +470,7 @@
               </div>
               <div class="faq-item">
                 <h3>How do annual vs perpetual offline keys work?</h3>
-                <p>Both Pro Annual ($490/yr) and Pro Perpetual ($590 one-time) issue an offline Ed25519 <code>FB1-…</code> key immediately after Stripe Checkout. Annual renews yearly (cancel anytime in the Stripe portal); Perpetual never expires on the installed binary.</p>
+                <p>Both Pro Annual ($490/yr) and Pro Perpetual ($1,290 one-time) issue an offline Ed25519 <code>FB1-…</code> key immediately after Stripe Checkout, including 1-seat CLI CI reports (JUnit/SARIF/HTML). Annual renews yearly (cancel anytime in the Stripe portal); Perpetual includes 12 months of updates and never expires offline.</p>
               </div>
               <div class="faq-item">
                 <h3>Can I run Fieldbench in GitHub Actions or GitLab CI?</h3>
@@ -538,7 +536,7 @@
           </div>
           <div class="toolbar">
             <a class="btn btn-sm btn-primary" data-buy-link="pro" href="https://buy.stripe.com/fZueVeaJSc3L93X5PT9fW0P" target="_blank" rel="noopener noreferrer">Buy Pro — $490/yr</a>
-            <a class="btn btn-sm" data-buy-link="pro_perpetual" href="https://buy.stripe.com/6oUfZi19i4Bj6VPceh9fW0Q" target="_blank" rel="noopener noreferrer">Perpetual — $590</a>
+            <a class="btn btn-sm" data-buy-link="pro_perpetual" href="https://buy.stripe.com/9B65kE9FOffXcg9dil9fW0W" target="_blank" rel="noopener noreferrer">Perpetual — $1,290</a>
             <a class="btn btn-sm btn-cyan" data-buy-link="team" href="https://buy.stripe.com/4gMfZi05e7Nv7ZTgux9fW0R" target="_blank" rel="noopener noreferrer">Buy Team (5 Seats) — $1,990/yr</a>
           </div>
         </div>

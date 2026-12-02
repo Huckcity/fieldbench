@@ -9,7 +9,7 @@
 - **Production Ed25519 Verifying Key (public):** `pJPt4_mv3p6axZPw49dyn9rl6atrlF3TfQHSJ51gJX8` (private signing seed stored only in encrypted `secrets` as `FIELDBENCH_LICENCE_SIGNING_KEY` and Fly secret `FIELDBENCH_SIGNING_KEY_B64`)
 - **Live Stripe Objects (ALGD shared `acct_1UKO7rISCz7PyaP9`):**
   - Pro Annual ($490/yr): `prod_VjX8675SNcrs0h` / `price_1Ui44TISCz7PyaP9PUZTPnUY` / `plink_1Ui44UISCz7PyaP9QRxxA7BQ` (`https://buy.stripe.com/fZueVeaJSc3L93X5PT9fW0P`)
-  - Pro Perpetual ($590 one-time): `prod_VjX8MA8cZJt84G` / `price_1Ui44VISCz7PyaP9ynKsdoSe` / `plink_1Ui44VISCz7PyaP92au1mjWF` (`https://buy.stripe.com/6oUfZi19i4Bj6VPceh9fW0Q`)
+  - Pro Perpetual ($1,290 one-time): `prod_VjX8MA8cZJt84G` / `price_1UiB4gISCz7PyaP9vC8Z90gk` / `plink_1UiB4hISCz7PyaP9Xd2MrNt2` (`https://buy.stripe.com/9B65kE9FOffXcg9dil9fW0W`) — old `$590` price/link archived & deactivated
   - Team Annual ($1,990/yr, 5 seats): `prod_VjX89mttr4rRrQ` / `price_1Ui44WISCz7PyaP9EYG8e7Or` / `plink_1Ui44XISCz7PyaP9Neordnbz` (`https://buy.stripe.com/4gMfZi05e7Nv7ZTgux9fW0R`)
   - Site / Enterprise Annual ($6,900/yr): `prod_VjX8uMzD1XC7NM` / `price_1Ui44YISCz7PyaP92Q8TD6xH` / `plink_1Ui44YISCz7PyaP91xWUkkgM` (`https://buy.stripe.com/6oU6oI8BKffX6VPdil9fW0S`)
   - Live Webhook Endpoint: `we_1Ui44ZISCz7PyaP9GDloaAq9` → `https://fieldbench.dev/api/v1/billing/webhook` (secret stored only in `secrets` as `FIELDBENCH_STRIPE_WEBHOOK_SECRET` and Fly secret `STRIPE_WEBHOOK_SECRET`)

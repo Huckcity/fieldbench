@@ -485,7 +485,7 @@ export function initTraceView(root, actions) {
     if (meta?.pro && !hasFeature("mf4_blf_export")) {
       actions.openLicenseModal(
         "pro",
-        `Binary ${meta.label} export & unlimited >100k-frame traces unlock with Pro ($490/yr or $590 perpetual). ASC, CSV, PCAPNG, and Candump LOG exports are free.`
+        `Binary ${meta.label} export & unlimited >100k-frame traces unlock with Pro ($490/yr or $1,290 perpetual). ASC, CSV, PCAPNG, and Candump LOG exports are free.`
       );
       return;
     }
