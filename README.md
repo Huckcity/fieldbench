@@ -6,7 +6,7 @@ Fieldbench is a cross-platform (Linux, macOS, Windows, WebAssembly), Git-native,
 
 - **Live Browser Workbench (100% local WASM — zero upload):** [https://fieldbench.dev/](https://fieldbench.dev/)
 - **Guides & Tools:** [vs Vector CANoe](https://fieldbench.dev/vs-vector-canoe/) · [Online DBC Viewer](https://fieldbench.dev/dbc-viewer/) · [BLF & MF4 Viewer](https://fieldbench.dev/blf-mf4-viewer/) · [CI & STL Guide](https://fieldbench.dev/can-ci-stl/)
-- **Packages & Releases:** [CLI Binaries (Linux/macOS/Windows)](https://github.com/Huckcity/fieldbench/releases/latest) · `pip install fieldbench-sdk` · `npm install fieldbench-sdk` · Rust crates `fb-core`, `fb-schema`, `fb-codec`, `fb-diag`, `fb-sim`, `fb-assert`
+- **Packages & Releases:** [CLI Binaries (Linux/macOS/Windows)](https://github.com/Huckcity/fieldbench/releases/latest) · [VS Code Extension (`fieldbench.fieldbench`)](https://marketplace.visualstudio.com/items?itemName=fieldbench.fieldbench) · `pip install fieldbench-sdk` · `npm install fieldbench-sdk` · Rust crates `fb-core`, `fb-schema`, `fb-codec`, `fb-diag`, `fb-sim`, `fb-assert`
 - **Documentation:** [Reference Manual](docs/MANUAL.md) · [Vector CANoe Migration Guide](docs/MIGRATION_CANOE.md) · [Reproducible Benchmarks](docs/BENCHMARKS.md) · [Security Architecture](docs/SECURITY.md)
 
 ![Fieldbench Trace & Oscilloscope Workbench with STL Violation Bands and Merged CAN-FD Bit-Occupancy Matrix](docs/assets/workbench-preview.png)

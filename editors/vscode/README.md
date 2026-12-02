@@ -1,6 +1,10 @@
-# Fieldbench VS Code Extension
+# Fieldbench — DBC, STL & CAN Bus Script for VS Code
 
-Language support, snippets, live static linting, STL assertion execution, and Vector CAPL transpilation for **Fieldbench**.
+Syntax highlighting, snippets, live static DBC schema linting (`FB001`–`FB015`), Signal Temporal Logic (STL/MTL) assertion execution, and Vector CAPL (`.can`) transpilation for **[Fieldbench](https://fieldbench.dev/)**.
+
+- **Zero-upload Browser WASM Workbench (DBC Bit Matrix & BLF/MF4 Oscilloscope):** https://fieldbench.dev/
+- **Native CLI Binaries (Linux, macOS, Windows) & Source:** https://github.com/Huckcity/fieldbench/releases/latest
+- **Online Guides:** [Online DBC Viewer](https://fieldbench.dev/dbc-viewer/) · [BLF & MF4 Viewer](https://fieldbench.dev/blf-mf4-viewer/) · [Headless CI & STL](https://fieldbench.dev/can-ci-stl/) · [vs Vector CANoe](https://fieldbench.dev/vs-vector-canoe/)
 
 ## Supported File Types
 
@@ -16,16 +20,14 @@ Language support, snippets, live static linting, STL assertion execution, and Ve
 | `Fieldbench: Run STL Assertions (.fbt)` | Runs `fieldbench assert run --json` against a selected trace log and annotates failing assertions with quantitative robustness margins. |
 | `Fieldbench: Transpile Vector CAPL (.can) to FBS` | Runs `fieldbench sim transpile-capl --json`, opens the generated `.fbs` beside the `.can` file, and marks Win32 DLL/sysvar warnings inline. |
 
-## Settings
+## Requirements & Settings
+
+Syntax highlighting and snippets work immediately with zero dependencies. For live diagnostics, STL evaluation, and CAPL transpilation, install the free `fieldbench` CLI from [GitHub Releases](https://github.com/Huckcity/fieldbench/releases/latest) (Community CLI is free for DBC linting and traces up to 100k frames).
 
 - `fieldbench.cliPath` (default: `"fieldbench"`): Path to the `fieldbench` CLI binary.
 - `fieldbench.lintOnSave` (default: `true`): Automatically lint `.dbc` files on save.
 - `fieldbench.defaultSchema` (default: `""`): Default bus schema path for `.fbt` runs.
 
-## Local Install / Packaging
+## Support
 
-```bash
-cd editors/vscode
-npx @vscode/vsce package
-code --install-extension fieldbench-0.2.0.vsix
-```
+Issues & feedback: https://github.com/Huckcity/fieldbench/issues · Email: `support@fieldbench.dev`

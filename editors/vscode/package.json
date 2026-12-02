@@ -5,7 +5,16 @@
   "version": "0.2.1",
   "publisher": "fieldbench",
   "license": "Apache-2.0",
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#0D1014",
+    "theme": "dark"
+  },
   "homepage": "https://fieldbench.dev/",
+  "bugs": {
+    "url": "https://github.com/Huckcity/fieldbench/issues",
+    "email": "support@fieldbench.dev"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Huckcity/fieldbench.git"
