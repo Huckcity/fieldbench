@@ -1,0 +1,12 @@
+[package]
+name = "fb-diag"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+description = "ISO 14229-1 UDS client & virtual ECU server, OBD-II SAE J1979, XCP calibration, and diagnostic sequencer"
+
+[dependencies]
+fb-core = { workspace = true }
+fb-codec = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

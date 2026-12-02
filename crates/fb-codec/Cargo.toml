@@ -1,0 +1,12 @@
+[package]
+name = "fb-codec"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+description = "Bit-exact CAN/CAN-FD wire codec, AUTOSAR E2E, ISO-TP, J1939, SOME/IP, and binary trace logs (ASC/BLF/MF4/TRC/PCAPNG)"
+
+[dependencies]
+fb-core = { workspace = true }
+flate2 = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

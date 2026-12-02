@@ -1,0 +1,12 @@
+[package]
+name = "fb-assert"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0"
+description = "Signal Temporal Logic (STL/MTL) robustness evaluator, bus conformance assertions, trace regression diff, and JUnit/SARIF/HTML reports"
+
+[dependencies]
+fb-core = { workspace = true }
+fb-codec = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

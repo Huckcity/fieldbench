@@ -1,0 +1,24 @@
+[package]
+name = "fb-wasm"
+version.workspace = true
+edition.workspace = true
+license = "LicenseRef-Fieldbench-Dual"
+description = "WebAssembly bindings exposing Fieldbench engines to the browser Workbench"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+fb-core = { workspace = true }
+fb-schema = { workspace = true }
+fb-codec = { workspace = true }
+fb-diag = { workspace = true }
+fb-sim = { workspace = true }
+fb-assert = { workspace = true }
+fb-license = { workspace = true }
+wasm-bindgen = { workspace = true }
+serde-wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }
+getrandom = { version = "0.2", features = ["js"] }
+serde = { workspace = true }
+serde_json = { workspace = true }

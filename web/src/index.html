@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fieldbench — CAN / CAN-FD / UDS / STL Bus Engineering Workbench</title>
+  <meta name="description" content="Replace the €15,000 dongle. Simulate, decode, and assert every CAN/CAN-FD/UDS bus frame in Browser WebAssembly and CI.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230D1014'/%3E%3Crect x='2' y='2' width='28' height='28' rx='2' fill='none' stroke='%232A3441' stroke-width='2'/%3E%3Cpolyline points='4,20 9,20 12,10 16,23 20,12 23,18 28,18' fill='none' stroke='%23F59E0B' stroke-width='2.5' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Continuous Instrument Bus Strip -->
+    <header class="bus-strip">
+      <div class="bus-strip-top">
+        <div class="bus-strip-left">
+          <button type="button" class="brand-mark" id="brand-home-btn" title="Overview &amp; Pricing">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span>FIELDBENCH</span>
+          </button>
+          <span class="bus-stencil" id="bus-stencil">CH0 · CAN-FD 500k/2M · 120Ω TERM</span>
+          <div class="bus-metrics">
+            <span class="bus-metric">FRAMES <strong id="strip-frames">0</strong></span>
+            <span class="bus-metric">
+              LOAD <strong id="strip-load">0.0%</strong>
+              <span class="load-meter" aria-hidden="true"><span class="load-meter-fill" id="strip-load-fill"></span></span>
+            </span>
+            <span class="bus-metric">ERR <strong id="strip-errors">0</strong></span>
+          </div>
+        </div>
+
+        <div class="bus-strip-right">
+          <button type="button" class="pill pill-btn" id="strip-stl-pill" title="Jump to STL Assertion Lab">STL INIT…</button>
+          <button type="button" class="pill pill-btn" id="strip-license-pill" title="License Status &amp; Activation">COMMUNITY</button>
+          <button type="button" class="btn btn-sm" id="strip-load-file-btn">Load DBC / Trace</button>
+          <button type="button" class="btn btn-sm btn-primary" id="strip-overview-btn">Overview &amp; Pricing</button>
+        </div>
+      </div>
+
+      <!-- 7-View Workbench Navigation Bar -->
+      <nav class="nav-bar" aria-label="Workbench Views" role="tablist">
+        <button type="button" class="nav-tab active" role="tab" aria-selected="true" data-tab="overview">
+          <span class="nav-key">1</span><span>Overview &amp; Pricing</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="trace">
+          <span class="nav-key">2</span><span>Trace &amp; Oscilloscope</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="schema">
+          <span class="nav-key">3</span><span>Bit Matrix &amp; Schema</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="sim">
+          <span class="nav-key">4</span><span>Restbus &amp; CAPL Sim</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="diag">
+          <span class="nav-key">5</span><span>UDS &amp; OBD-II</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="stl">
+          <span class="nav-key">6</span><span>STL Assertion Lab</span>
+        </button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="license">
+          <span class="nav-key">7</span><span>License &amp; Team Hub</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Primary Workbench Viewport -->
+    <main class="main-content" id="main-content">
+      <section id="view-overview" class="view-section" data-view="overview"></section>
+      <section id="view-trace" class="view-section" data-view="trace" hidden></section>
+      <section id="view-schema" class="view-section" data-view="schema" hidden></section>
+      <section id="view-sim" class="view-section" data-view="sim" hidden></section>
+      <section id="view-diag" class="view-section" data-view="diag" hidden></section>
+      <section id="view-stl" class="view-section" data-view="stl" hidden></section>
+      <section id="view-license" class="view-section" data-view="license" hidden></section>
+    </main>
+
+    <!-- Clean Instrument Footer (No entity block — entity block lives on /terms & /privacy) -->
+    <footer class="app-footer">
+      <div class="footer-links">
+        <span>FIELDBENCH <span id="footer-version">v0.2.0</span></span>
+        <a href="./terms/">Terms</a>
+        <a href="./privacy/">Privacy</a>
+        <a href="./refunds/">Refunds</a>
+        <a href="mailto:support@fieldbench.dev">support@fieldbench.dev</a>
+      </div>
+      <div>KEYS: 1–7 Views · Space Play/Pause Twin · / Trace Filter · Esc Close</div>
+    </footer>
+  </div>
+
+  <!-- Universal Hidden File Picker -->
+  <input type="file" id="universal-file-input" hidden accept=".dbc,.kcd,.sym,.arxml,.ldf,.odx,.cdd,.json,.asc,.blf,.mf4,.mdf,.trc,.log,.pcapng,.csv,.jsonl,.fbt,.fbs,.can">
+
+  <!-- Drag & Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay" hidden>
+    <div class="pill pill-amber-solid">DROP FILE TO LOAD INTO WASM ENGINE</div>
+    <div class="mono">Schemas: .dbc .kcd .sym .arxml .ldf .odx &nbsp;|&nbsp; Traces: .asc .blf .mf4 .trc .log .pcapng .csv .jsonl</div>
+  </div>
+
+  <!-- Offline License Activation Modal -->
+  <div id="license-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="license-modal-title">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h2 class="panel-title" id="license-modal-title">Offline Ed25519 License Activation</h2>
+        <button type="button" class="btn btn-xs" id="license-modal-close">Esc · Close</button>
+      </div>
+      <div class="panel-body">
+        <p class="muted" style="margin-top:0;">
+          Paste an offline signed <code>FB1-…</code> key to verify locally in WebAssembly (zero phone-home).
+          For self-serve checkout, configure Stripe payment links on <code>fb-hub</code> or contact
+          <a href="mailto:support@fieldbench.dev">support@fieldbench.dev</a>.
+        </p>
+        <div class="control-row" style="margin-bottom:10px;">
+          <label class="control-label" for="modal-license-input"><span>LICENSE KEY</span><span id="modal-license-tier"></span></label>
+          <textarea id="modal-license-input" class="textarea" rows="3" placeholder="FB1-eyJrZXlfaWQiOi..."></textarea>
+        </div>
+        <div id="modal-license-feedback" class="mono muted" style="font-size:12px;margin-bottom:10px;"></div>
+        <div class="toolbar">
+          <button type="button" class="btn btn-primary" id="modal-license-verify">Verify &amp; Activate Offline</button>
+          <button type="button" class="btn" id="modal-license-open-tab">Open License &amp; Hub Tab</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Rail -->
+  <div id="toast-rail" class="toast-rail" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

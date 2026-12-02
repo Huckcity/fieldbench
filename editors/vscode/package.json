@@ -1,0 +1,142 @@
+{
+  "name": "fieldbench",
+  "displayName": "Fieldbench — DBC, STL & Bus Script",
+  "description": "Syntax highlighting, snippets, live DBC schema linting (FB001–FB015), STL assertion runner, and Vector CAPL transpiler for Fieldbench.",
+  "version": "0.2.0",
+  "publisher": "fieldbench",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Snippets",
+    "Testing"
+  ],
+  "keywords": [
+    "can",
+    "can-fd",
+    "dbc",
+    "stl",
+    "capl",
+    "fbs",
+    "automotive",
+    "hil",
+    "fieldbench"
+  ],
+  "activationEvents": [
+    "onLanguage:dbc",
+    "onLanguage:fbt",
+    "onLanguage:fbs",
+    "onCommand:fieldbench.lintSchema",
+    "onCommand:fieldbench.runAssertions",
+    "onCommand:fieldbench.transpileCapl"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "dbc",
+        "aliases": [
+          "CAN DBC",
+          "dbc"
+        ],
+        "extensions": [
+          ".dbc"
+        ],
+        "configuration": "./language-configuration.dbc.json"
+      },
+      {
+        "id": "fbt",
+        "aliases": [
+          "Fieldbench STL Suite",
+          "fbt"
+        ],
+        "extensions": [
+          ".fbt"
+        ],
+        "configuration": "./language-configuration.fbt.json"
+      },
+      {
+        "id": "fbs",
+        "aliases": [
+          "Fieldbench Script",
+          "fbs"
+        ],
+        "extensions": [
+          ".fbs"
+        ],
+        "configuration": "./language-configuration.fbs.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "dbc",
+        "scopeName": "source.dbc",
+        "path": "./syntaxes/dbc.tmLanguage.json"
+      },
+      {
+        "language": "fbt",
+        "scopeName": "source.fbt",
+        "path": "./syntaxes/fbt.tmLanguage.json"
+      },
+      {
+        "language": "fbs",
+        "scopeName": "source.fbs",
+        "path": "./syntaxes/fbs.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "dbc",
+        "path": "./snippets/fieldbench.json"
+      },
+      {
+        "language": "fbt",
+        "path": "./snippets/fieldbench.json"
+      },
+      {
+        "language": "fbs",
+        "path": "./snippets/fieldbench.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "fieldbench.lintSchema",
+        "title": "Fieldbench: Lint Bus Schema (FB001–FB015)",
+        "category": "Fieldbench"
+      },
+      {
+        "command": "fieldbench.runAssertions",
+        "title": "Fieldbench: Run STL Assertions (.fbt)",
+        "category": "Fieldbench"
+      },
+      {
+        "command": "fieldbench.transpileCapl",
+        "title": "Fieldbench: Transpile Vector CAPL (.can) to FBS",
+        "category": "Fieldbench"
+      }
+    ],
+    "configuration": {
+      "title": "Fieldbench",
+      "properties": {
+        "fieldbench.cliPath": {
+          "type": "string",
+          "default": "fieldbench",
+          "description": "Path to the fieldbench CLI binary used for schema linting, STL assertion runs, and CAPL transpilation."
+        },
+        "fieldbench.lintOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically run `fieldbench schema lint --json` whenever a .dbc file is saved."
+        },
+        "fieldbench.defaultSchema": {
+          "type": "string",
+          "default": "",
+          "description": "Optional default bus database (.dbc/.arxml/.kcd/.sym) used when running .fbt STL suites from the editor."
+        }
+      }
+    }
+  }
+}

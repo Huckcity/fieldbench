@@ -1,0 +1,117 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Fieldbench STL Suite",
+  "scopeName": "source.fbt",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#headers" },
+    { "include": "#attributes" },
+    { "include": "#strings" },
+    { "include": "#temporal-keywords" },
+    { "include": "#logic-keywords" },
+    { "include": "#builtins" },
+    { "include": "#durations" },
+    { "include": "#numbers" },
+    { "include": "#signal-ref" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.fbt",
+          "match": "#.*$"
+        },
+        {
+          "name": "comment.line.double-slash.fbt",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.fbt",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "headers": {
+      "patterns": [
+        {
+          "match": "^\\s*(suite|description|assert)\\b",
+          "captures": {
+            "1": { "name": "keyword.declaration.fbt" }
+          }
+        }
+      ]
+    },
+    "attributes": {
+      "match": "\\b(unit|severity|description)\\s*(=)",
+      "captures": {
+        "1": { "name": "entity.other.attribute-name.fbt" },
+        "2": { "name": "keyword.operator.assignment.fbt" }
+      }
+    },
+    "temporal-keywords": {
+      "name": "keyword.control.temporal.fbt",
+      "match": "\\b(always|eventually|until|since|historically|once)\\b"
+    },
+    "logic-keywords": {
+      "patterns": [
+        {
+          "name": "keyword.operator.logical.fbt",
+          "match": "\\b(and|or|not|implies)\\b"
+        },
+        {
+          "name": "constant.language.boolean.fbt",
+          "match": "\\b(true|false)\\b"
+        }
+      ]
+    },
+    "builtins": {
+      "name": "support.function.builtin.fbt",
+      "match": "\\b(rise|fall|abs|min|max|deriv|cycle_jitter|cycle_period|bus_load|frame_present|frame_count|alive_ok)\\b(?=\\s*\\()"
+    },
+    "durations": {
+      "name": "constant.numeric.duration.fbt",
+      "match": "\\b[0-9]+(?:\\.[0-9]+)?(?:ns|us|ms|s)\\b"
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.fbt",
+          "match": "\\b0[xX][0-9a-fA-F]+\\b"
+        },
+        {
+          "name": "constant.numeric.float.fbt",
+          "match": "\\b[0-9]+\\.[0-9]+(?:[eE][-+]?[0-9]+)?\\b"
+        },
+        {
+          "name": "constant.numeric.integer.fbt",
+          "match": "\\b[0-9]+\\b"
+        }
+      ]
+    },
+    "signal-ref": {
+      "match": "\\b([A-Za-z_][A-Za-z0-9_]*)(\\.)([A-Za-z_][A-Za-z0-9_]*)\\b",
+      "captures": {
+        "1": { "name": "entity.name.type.message.fbt" },
+        "2": { "name": "punctuation.accessor.fbt" },
+        "3": { "name": "variable.other.signal.fbt" }
+      }
+    },
+    "strings": {
+      "name": "string.quoted.double.fbt",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.fbt",
+          "match": "\\\\[\"\\\\nrt]"
+        }
+      ]
+    },
+    "operators": {
+      "name": "keyword.operator.fbt",
+      "match": "(->|&&|\\|\\||<=|>=|==|!=|<|>|!|\\+|-|\\*|/)"
+    }
+  }
+}

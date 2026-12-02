@@ -1,0 +1,124 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "CAN DBC",
+  "scopeName": "source.dbc",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#message-decl" },
+    { "include": "#signal-decl" },
+    { "include": "#keywords" },
+    { "include": "#strings" },
+    { "include": "#bit-spec" },
+    { "include": "#scale-offset" },
+    { "include": "#min-max" },
+    { "include": "#numbers" },
+    { "include": "#vector-placeholder" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.dbc",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.dbc",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "message-decl": {
+      "match": "^\\s*(BO_)\\s+(0[xX][0-9a-fA-F]+|[0-9]+)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(:)\\s*([0-9]+)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.declaration.message.dbc" },
+        "2": { "name": "constant.numeric.can-id.dbc" },
+        "3": { "name": "entity.name.type.message.dbc" },
+        "4": { "name": "punctuation.separator.colon.dbc" },
+        "5": { "name": "constant.numeric.dlc.dbc" },
+        "6": { "name": "entity.name.class.ecu.dbc" }
+      }
+    },
+    "signal-decl": {
+      "match": "^\\s*(SG_)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(M|m[0-9]+M?))?\\s*(:)",
+      "captures": {
+        "1": { "name": "keyword.declaration.signal.dbc" },
+        "2": { "name": "variable.other.signal.dbc" },
+        "3": { "name": "storage.modifier.mux.dbc" },
+        "4": { "name": "punctuation.separator.colon.dbc" }
+      }
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.section.dbc",
+          "match": "\\b(VERSION|NS_|NS_DESC_|BS_|BU_|BO_|BO_TX_BU_|SG_|SG_MUL_VAL_|SIG_VALTYPE_|SIG_GROUP_|SIG_TYPE_REF_|VAL_|VAL_TABLE_|CM_|BA_DEF_DEF_REL_|BA_DEF_REL_|BA_REL_|BA_DEF_DEF_|BA_DEF_|BA_|EV_|EV_DATA_|ENVVAR_DATA_|SGTYPE_|SGTYPE_VAL_|CAT_DEF_|CAT_|FILTER|BU_SG_REL_|BU_EV_REL_|BU_BO_REL_)\\b"
+        },
+        {
+          "name": "storage.type.attr.dbc",
+          "match": "\\b(INT|HEX|FLOAT|STRING|ENUM)\\b"
+        }
+      ]
+    },
+    "bit-spec": {
+      "match": "([0-9]+)(\\|)([0-9]+)(@[01][+-])",
+      "captures": {
+        "1": { "name": "constant.numeric.start-bit.dbc" },
+        "2": { "name": "punctuation.separator.pipe.dbc" },
+        "3": { "name": "constant.numeric.bit-length.dbc" },
+        "4": { "name": "storage.type.endian-sign.dbc" }
+      }
+    },
+    "scale-offset": {
+      "match": "(\\()\\s*([-+]?[0-9]+(?:\\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)\\s*(,)\\s*([-+]?[0-9]+(?:\\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)\\s*(\\))",
+      "captures": {
+        "1": { "name": "punctuation.section.parens.begin.dbc" },
+        "2": { "name": "constant.numeric.factor.dbc" },
+        "3": { "name": "punctuation.separator.comma.dbc" },
+        "4": { "name": "constant.numeric.offset.dbc" },
+        "5": { "name": "punctuation.section.parens.end.dbc" }
+      }
+    },
+    "min-max": {
+      "match": "(\\[)\\s*([-+]?[0-9]+(?:\\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)\\s*(\\|)\\s*([-+]?[0-9]+(?:\\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)\\s*(\\])",
+      "captures": {
+        "1": { "name": "punctuation.section.brackets.begin.dbc" },
+        "2": { "name": "constant.numeric.min.dbc" },
+        "3": { "name": "punctuation.separator.pipe.dbc" },
+        "4": { "name": "constant.numeric.max.dbc" },
+        "5": { "name": "punctuation.section.brackets.end.dbc" }
+      }
+    },
+    "strings": {
+      "name": "string.quoted.double.dbc",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.dbc",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.dbc",
+          "match": "\\b0[xX][0-9a-fA-F]+\\b"
+        },
+        {
+          "name": "constant.numeric.float.dbc",
+          "match": "(?<![A-Za-z0-9_])[-+]?[0-9]+\\.[0-9]+(?:[eE][-+]?[0-9]+)?\\b"
+        },
+        {
+          "name": "constant.numeric.integer.dbc",
+          "match": "(?<![A-Za-z0-9_])[-+]?[0-9]+\\b"
+        }
+      ]
+    },
+    "vector-placeholder": {
+      "name": "variable.language.placeholder.dbc",
+      "match": "\\bVector__XXX\\b"
+    }
+  }
+}

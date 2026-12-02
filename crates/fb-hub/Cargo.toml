@@ -1,0 +1,28 @@
+[package]
+name = "fb-hub"
+version.workspace = true
+edition.workspace = true
+license = "LicenseRef-Fieldbench-Dual"
+description = "Hosted Team Trace Hub, live WebSocket telemetry server, Stripe billing webhooks, and Ed25519 key issuance"
+
+[dependencies]
+fb-core = { workspace = true }
+fb-schema = { workspace = true }
+fb-codec = { workspace = true }
+fb-diag = { workspace = true }
+fb-sim = { workspace = true }
+fb-assert = { workspace = true }
+fb-live = { workspace = true }
+fb-license = { workspace = true }
+axum = { workspace = true }
+tokio = { workspace = true }
+tower = { workspace = true }
+tower-http = { workspace = true }
+rusqlite = { workspace = true }
+sha2 = { workspace = true }
+hmac = { workspace = true }
+hex = { workspace = true }
+reqwest = { workspace = true }
+urlencoding = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Fieldbench master scoreboard runner.
+
+Executes every component assertion/conformance judge, collects pass/fail counts,
+timings, differential oracle metrics, and line-count telemetry, writes
+docs/SCOREBOARD.md (preserving historical runs), and exits non-zero if any
+active judge fails.
+"""
+
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCOREBOARD_MD = ROOT / "docs" / "SCOREBOARD.md"
+HISTORY_JSON = ROOT / "docs" / "scoreboard_history.json"
+
+JUDGES = [
+    ("fb-core", "cargo test -p fb-core -- --nocapture", True),
+    ("fb-schema", "bash bench/judge_schema.sh", True),
+    ("fb-codec", "bash bench/judge_codec.sh", True),
+    ("fb-diag", "bash bench/judge_diag.sh", True),
+    ("fb-sim", "bash bench/judge_sim.sh", True),
+    ("fb-assert", "bash bench/judge_assert.sh", True),
+    ("fb-hub+live+license", "bash bench/judge_hub.sh", True),
+    ("e2e-platform", "bash bench/judge_e2e.sh", True),
+]
+
+
+def count_real_loc() -> dict:
+    """Count non-empty, non-test production source lines across Rust + TS/JS/CSS/HTML."""
+    rust_prod = 0
+    rust_tests = 0
+    web_prod = 0
+    for path in sorted(ROOT.rglob("*.rs")):
+        rel = str(path.relative_to(ROOT))
+        if any(p in rel for p in ("target", ".worktrees", ".tools")):
+            continue
+        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+        in_cfg_test = False
+        is_test_file = "/tests/" in rel or rel.endswith("_test.rs")
+        for line in lines:
+            s = line.strip()
+            if not s or s.startswith("//"):
+                continue
+            if "#[cfg(test)]" in s:
+                in_cfg_test = True
+            if is_test_file or in_cfg_test:
+                rust_tests += 1
+            else:
+                rust_prod += 1
+    for ext in ("*.ts", "*.tsx", "*.js", "*.mjs", "*.css", "*.html", "*.py"):
+        for path in sorted(ROOT.rglob(ext)):
+            rel = str(path.relative_to(ROOT))
+            if any(p in rel for p in ("node_modules", "dist", "pkg", ".worktrees", ".tools", "target", "bench/reports")):
+                continue
+            if rel.startswith("web/") or rel.startswith("sdk/") or rel.startswith("editors/") or rel.startswith("apps/"):
+                for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                    s = line.strip()
+                    if s and not s.startswith("//") and not s.startswith("#"):
+                        web_prod += 1
+    return {
+        "rust_prod_loc": rust_prod,
+        "rust_test_loc": rust_tests,
+        "web_sdk_loc": web_prod,
+        "total_prod_loc": rust_prod + web_prod,
+    }
+
+
+def parse_cargo_test_counts(output: str) -> tuple[int, int]:
+    passed = 0
+    failed = 0
+    for m in re.finditer(r"test result:\s+\w+\.\s+(\d+)\s+passed;\s+(\d+)\s+failed;", output):
+        passed += int(m.group(1))
+        failed += int(m.group(2))
+    return passed, failed
+
+
+def run_judge(name: str, cmd: str) -> dict:
+    t0 = time.monotonic()
+    env = os.environ.copy()
+    env.setdefault("CARGO_BUILD_JOBS", "4")
+    proc = subprocess.run(
+        cmd,
+        shell=True,
+        cwd=ROOT,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    elapsed = time.monotonic() - t0
+    out = proc.stdout or ""
+    passed, failed = parse_cargo_test_counts(out)
+    extra = ""
+    for line in reversed(out.splitlines()):
+        if line.startswith("JUDGE_SUMMARY:"):
+            extra = line.split("JUDGE_SUMMARY:", 1)[1].strip()
+            break
+    status = "PASS" if proc.returncode == 0 else "FAIL"
+    if "JUDGE_STATUS:PENDING" in out:
+        status = "PENDING"
+    return {
+        "component": name,
+        "status": status,
+        "passed": passed,
+        "failed": failed,
+        "elapsed_s": round(elapsed, 2),
+        "summary": extra or (f"{passed} passed, {failed} failed" if (passed or failed) else f"rc={proc.returncode}"),
+        "returncode": proc.returncode,
+    }
+
+
+def main() -> int:
+    only = set(sys.argv[1:])
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ")
+    rows = []
+    any_fail = False
+    for name, cmd, _ in JUDGES:
+        if only and name not in only:
+            continue
+        print(f"[scoreboard] running {name} ...", flush=True)
+        res = run_judge(name, cmd)
+        print(f"  -> {res['status']} ({res['elapsed_s']}s) {res['summary']}", flush=True)
+        rows.append(res)
+        if res["status"] == "FAIL":
+            any_fail = True
+
+    loc = count_real_loc()
+    total_passed = sum(r["passed"] for r in rows)
+    total_failed = sum(r["failed"] for r in rows)
+
+    history = []
+    if HISTORY_JSON.exists():
+        try:
+            history = json.loads(HISTORY_JSON.read_text(encoding="utf-8"))
+        except Exception:
+            history = []
+
+    if not only:
+        history.append({
+            "timestamp": now,
+            "total_passed": total_passed,
+            "total_failed": total_failed,
+            "all_green": not any_fail and all(r["status"] == "PASS" for r in rows),
+            "loc": loc,
+            "rows": rows,
+        })
+        HISTORY_JSON.write_text(json.dumps(history, indent=2) + "\n", encoding="utf-8")
+
+        md = [
+            "# Fieldbench Scoreboard",
+            "",
+            f"**Last full run:** `{now}`  ",
+            f"**Production LOC:** `{loc['total_prod_loc']:,}` (Rust: `{loc['rust_prod_loc']:,}`, Web/SDK: `{loc['web_sdk_loc']:,}`; Rust test/judge LOC: `{loc['rust_test_loc']:,}`)  ",
+            f"**Total Cargo assertions/tests passed:** `{total_passed}` (failed: `{total_failed}`)",
+            "",
+            "| Component | Status | Tests Passed | Failed | Time (s) | Judge Summary |",
+            "|---|---:|---:|---:|---:|---|",
+        ]
+        for r in rows:
+            md.append(
+                f"| `{r['component']}` | **{r['status']}** | {r['passed']} | {r['failed']} | {r['elapsed_s']:.2f} | {r['summary']} |"
+            )
+        md.extend([
+            "",
+            "## Run History",
+            "",
+            "| Timestamp | Prod LOC | Rust Tests Passed | Failed | All Green |",
+            "|---|---:|---:|---:|---|",
+        ])
+        for h in history[-20:]:
+            md.append(
+                f"| `{h['timestamp']}` | {h['loc']['total_prod_loc']:,} | {h['total_passed']} | {h['total_failed']} | {'YES' if h['all_green'] else 'NO'} |"
+            )
+        SCOREBOARD_MD.write_text("\n".join(md) + "\n", encoding="utf-8")
+
+    return 1 if any_fail else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

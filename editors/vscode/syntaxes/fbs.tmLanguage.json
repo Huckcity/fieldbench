@@ -1,0 +1,101 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Fieldbench Script",
+  "scopeName": "source.fbs",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#handlers" },
+    { "include": "#keywords" },
+    { "include": "#builtins" },
+    { "include": "#constants" },
+    { "include": "#strings" },
+    { "include": "#durations" },
+    { "include": "#numbers" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.fbs",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.fbs",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "handlers": {
+      "patterns": [
+        {
+          "match": "\\b(on)\\s+(start|stop|message|signal|timer)\\b",
+          "captures": {
+            "1": { "name": "keyword.control.event.fbs" },
+            "2": { "name": "keyword.control.handler.fbs" }
+          }
+        },
+        {
+          "name": "keyword.control.periodic.fbs",
+          "match": "\\bevery\\b"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "storage.type.declaration.fbs",
+          "match": "\\b(let|const|fn)\\b"
+        },
+        {
+          "name": "keyword.control.flow.fbs",
+          "match": "\\b(if|else|while|for|in|break|continue|return)\\b"
+        }
+      ]
+    },
+    "builtins": {
+      "name": "support.function.builtin.fbs",
+      "match": "\\b(now_ms|now_ns|this_id|this_dlc|this_channel|this_byte|this_signal|set_byte|set_msg_byte|set_msg_dlc|get_signal|set_signal|output|send_raw|send_raw_ext|send_raw_fd|set_timer|cancel_timer|abs|min|max|clamp|sin|cos|sqrt|floor|ceil|round|str|int|float|hex|log|assert)\\b(?=\\s*\\()"
+    },
+    "constants": {
+      "name": "constant.language.fbs",
+      "match": "\\b(true|false|null)\\b"
+    },
+    "durations": {
+      "name": "constant.numeric.duration.fbs",
+      "match": "\\b[0-9]+(?:\\.[0-9]+)?(?:ns|us|ms|s)\\b"
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.fbs",
+          "match": "\\b0[xX][0-9a-fA-F]+\\b"
+        },
+        {
+          "name": "constant.numeric.float.fbs",
+          "match": "\\b[0-9]+\\.[0-9]+(?:[eE][-+]?[0-9]+)?\\b"
+        },
+        {
+          "name": "constant.numeric.integer.fbs",
+          "match": "\\b[0-9]+\\b"
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.fbs",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.fbs",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "operators": {
+      "name": "keyword.operator.fbs",
+      "match": "(\\.\\.=|\\.\\.|&&|\\|\\||<<|>>|\\+=|-=|\\*=|/=|%=|==|!=|<=|>=|[+\\-*/%=<>!&|^~])"
+    }
+  }
+}

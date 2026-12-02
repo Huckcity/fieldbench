@@ -1,0 +1,16 @@
+[package]
+name = "fb-license"
+version.workspace = true
+edition.workspace = true
+license = "LicenseRef-Fieldbench-Dual"
+description = "Offline Ed25519 signed licence keys and Stripe test-mode guards for Fieldbench"
+
+[dependencies]
+fb-core = { workspace = true }
+ed25519-dalek = { workspace = true }
+base64 = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rand = { workspace = true }

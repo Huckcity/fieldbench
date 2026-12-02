@@ -1,0 +1,24 @@
+[package]
+name = "fb-cli"
+version.workspace = true
+edition.workspace = true
+license = "LicenseRef-Fieldbench-Dual"
+description = "Fieldbench CLI — simulate, decode, diagnose, lint, and assert vehicle & industrial buses"
+
+[[bin]]
+name = "fieldbench"
+path = "src/main.rs"
+
+[dependencies]
+fb-core = { workspace = true }
+fb-schema = { workspace = true }
+fb-codec = { workspace = true }
+fb-diag = { workspace = true }
+fb-sim = { workspace = true }
+fb-assert = { workspace = true }
+fb-live = { workspace = true }
+fb-license = { workspace = true }
+fb-hub = { workspace = true }
+clap = { workspace = true }
+tokio = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Fieldbench Workbench",
+  "version": "0.2.0",
+  "identifier": "dev.fieldbench.workbench",
+  "build": {
+    "devUrl": "http://127.0.0.1:5173",
+    "frontendDist": "../../../web/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Fieldbench Workbench",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 700,
+        "resizable": true,
+        "decorations": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:* https://*.fieldbench.dev; worker-src 'self' blob:;"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "deb",
+      "appimage",
+      "dmg",
+      "msi"
+    ],
+    "category": "DeveloperTool",
+    "shortDescription": "Cross-platform CAN/CAN-FD/UDS/STL bus engineering workbench",
+    "longDescription": "Fieldbench Workbench combines schema linting, wire-level bit-matrix visualization, BLF/MF4/ASC/PCAPNG oscilloscope plotting, Restbus simulation, UDS ISO 14229 diagnostics, and STL temporal compliance assertions in one native desktop instrument.",
+    "copyright": "Copyright (c) Fieldbench",
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0"
+        ],
+        "section": "devel"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "12.0"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    }
+  }
+}

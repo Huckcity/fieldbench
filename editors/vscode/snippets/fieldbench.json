@@ -1,0 +1,139 @@
+{
+  "DBC CAN 2.0 Message": {
+    "scope": "dbc",
+    "prefix": "bo-can20",
+    "description": "Define an 11-bit CAN 2.0 message with Intel signals",
+    "body": [
+      "BO_ ${1:256} ${2:VCU_DriveCmd}: ${3:8} ${4:VCU}",
+      " SG_ ${5:TorqueCmd} : ${6:0}|${7:16}@1- (${8:0.1},${9:0}) [${10:-500}|${11:500}] \"${12:Nm}\" ${13:Inverter}",
+      " SG_ AliveCounter : 48|4@1+ (1,0) [0|15] \"\" ${13:Inverter}",
+      " SG_ Crc8 : 56|8@1+ (1,0) [0|255] \"\" ${13:Inverter}"
+    ]
+  },
+  "DBC Signal (Intel Little-Endian)": {
+    "scope": "dbc",
+    "prefix": "sg-intel",
+    "description": "Add a little-endian (@1) DBC signal definition",
+    "body": [
+      " SG_ ${1:SignalName} : ${2:0}|${3:16}@1${4|+,-|} (${5:0.1},${6:0}) [${7:0}|${8:100}] \"${9:unit}\" ${10:Vector__XXX}"
+    ]
+  },
+  "DBC Signal (Motorola Big-Endian)": {
+    "scope": "dbc",
+    "prefix": "sg-motorola",
+    "description": "Add a big-endian sawtooth (@0) DBC signal definition",
+    "body": [
+      " SG_ ${1:SignalName} : ${2:7}|${3:16}@0${4|+,-|} (${5:0.1},${6:0}) [${7:0}|${8:100}] \"${9:unit}\" ${10:Vector__XXX}"
+    ]
+  },
+  "DBC Value Table Enum": {
+    "scope": "dbc",
+    "prefix": "val-enum",
+    "description": "Add a DBC VAL_ enumeration table for a signal",
+    "body": [
+      "VAL_ ${1:256} ${2:DriveMode} 0 \"Park\" 1 \"Reverse\" 2 \"Neutral\" 3 \"Drive\" ;"
+    ]
+  },
+  "STL Assertion Suite Header": {
+    "scope": "fbt",
+    "prefix": "fbt-suite",
+    "description": "Create a Fieldbench .fbt STL/MTL assertion suite skeleton",
+    "body": [
+      "suite \"${1:EV-600 Safety Compliance}\"",
+      "description \"${2:HIL regression and timing checks}\"",
+      "",
+      "assert \"${3:Pack Thermal Ceiling}\" [unit=\"${4:°C}\", severity=\"${5|critical,high,medium,low|}\"]:",
+      "  description \"${6:HV battery pack temperature must remain within operating ceiling}\"",
+      "  always (${7:BMS_PackStatus.PackTemp <= 60.0})"
+    ]
+  },
+  "STL Response Latency Check": {
+    "scope": "fbt",
+    "prefix": "fbt-latency",
+    "description": "Bounded rise-to-response latency assertion (always rise -> eventually[0ms, T])",
+    "body": [
+      "assert \"${1:Brake Light Activation Latency}\" [unit=\"bool\", severity=\"critical\"]:",
+      "  description \"${2:Response must assert within ${5:50} ms of trigger rising edge}\"",
+      "  always (rise(${3:Chassis_Pedals.BrakePedal > 0.2}) -> eventually[${4:0ms}, ${5:50ms}] (${6:Chassis_Lights.BrakeLight == 1}))"
+    ]
+  },
+  "STL Thermal & Slew Rate Safety": {
+    "scope": "fbt",
+    "prefix": "fbt-thermal",
+    "description": "Combined ceiling and thermal runaway derivative assertion",
+    "body": [
+      "assert \"${1:Pack Thermal Ceiling}\" [unit=\"°C\", severity=\"critical\"]:",
+      "  always (${2:BMS_PackStatus.PackTemp} <= ${3:60.0})",
+      "",
+      "assert \"${4:Pack Thermal Runaway Rate}\" [unit=\"°C/s\", severity=\"critical\"]:",
+      "  always (deriv(${2:BMS_PackStatus.PackTemp}) <= ${5:5.0})"
+    ]
+  },
+  "STL E2E Alive Counter & Timing": {
+    "scope": "fbt",
+    "prefix": "fbt-e2e",
+    "description": "Cycle jitter, bus load, and E2E mod-16 alive counter continuity assertions",
+    "body": [
+      "assert \"${1:VCU Cycle Jitter}\" [unit=\"ms\", severity=\"high\"]:",
+      "  always (cycle_jitter(${2:0x100}) < ${3:2ms})",
+      "",
+      "assert \"${4:VCU E2E Alive Counter}\" [unit=\"cnt\", severity=\"critical\"]:",
+      "  always (alive_ok(${2:0x100}, \"${5:AliveCounter}\"))",
+      "",
+      "assert \"${6:CAN0 Bus Load Ceiling}\" [unit=\"%\", severity=\"high\"]:",
+      "  always (bus_load(${7:0}) < ${8:70})"
+    ]
+  },
+  "FBS Periodic Restbus Node": {
+    "scope": "fbs",
+    "prefix": "fbs-restbus",
+    "description": "Periodic Restbus ECU script with alive counter and signal output",
+    "body": [
+      "let alive = 0;",
+      "",
+      "on start {",
+      "    log(\"Restbus node started\");",
+      "}",
+      "",
+      "every ${1:10ms} {",
+      "    set_signal(\"${2:VCU_DriveCmd}\", \"${3:TorqueCmd}\", ${4:120.0});",
+      "    set_signal(\"${2:VCU_DriveCmd}\", \"AliveCounter\", alive);",
+      "    alive = (alive + 1) & 0x0F;",
+      "    output(\"${2:VCU_DriveCmd}\");",
+      "}"
+    ]
+  },
+  "FBS Message Handler": {
+    "scope": "fbs",
+    "prefix": "fbs-on-message",
+    "description": "Reactive CAN message handler with frame inspection and assertion",
+    "body": [
+      "on message ${1:0x200} {",
+      "    let temp = get_signal(\"${2:BMS_PackStatus.PackTemp}\");",
+      "    assert(temp <= ${3:60.0}, \"Pack over-temperature\");",
+      "    if temp > ${4:50.0} {",
+      "        set_signal(\"${5:VCU_DriveCmd}\", \"${6:TorqueCmd}\", 0.0);",
+      "        output(\"${5:VCU_DriveCmd}\");",
+      "    }",
+      "}"
+    ]
+  },
+  "FBS Signal Change Watchdog": {
+    "scope": "fbs",
+    "prefix": "fbs-on-signal",
+    "description": "Signal update handler with one-shot timer watchdog",
+    "body": [
+      "on signal ${1:BMS_PackStatus.FaultFlag} {",
+      "    if this_signal() == 1.0 {",
+      "        set_timer(\"fault_shutdown\", ${2:50});",
+      "    }",
+      "}",
+      "",
+      "on timer fault_shutdown {",
+      "    set_signal(\"${3:VCU_DriveCmd}\", \"TorqueCmd\", 0.0);",
+      "    output(\"${3:VCU_DriveCmd}\");",
+      "    log(\"Watchdog torque cutoff executed at \", now_ms(), \" ms\");",
+      "}"
+    ]
+  }
+}

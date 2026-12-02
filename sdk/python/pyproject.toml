@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fieldbench"
+version = "0.2.0"
+description = "Typed Python SDK for the Fieldbench CAN/CAN-FD/UDS/STL bus engineering platform"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Fieldbench Engineering", email = "engineering@fieldbench.dev" },
+]
+keywords = [
+    "can",
+    "can-fd",
+    "dbc",
+    "arxml",
+    "uds",
+    "stl",
+    "automotive",
+    "hil",
+    "blf",
+    "mf4",
+    "fieldbench",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Manufacturing",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+# Zero external runtime dependencies — pure Python standard library.
+dependencies = []
+
+[project.urls]
+Homepage = "https://fieldbench.dev"
+Documentation = "https://fieldbench.dev/docs"
+Repository = "https://github.com/fieldbench/fieldbench"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+fieldbench = ["py.typed"]

@@ -1,0 +1,59 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/fb-core",
+    "crates/fb-schema",
+    "crates/fb-codec",
+    "crates/fb-diag",
+    "crates/fb-sim",
+    "crates/fb-assert",
+    "crates/fb-live",
+    "crates/fb-license",
+    "crates/fb-hub",
+    "crates/fb-cli",
+    "crates/fb-wasm",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+
+[workspace.dependencies]
+fb-core = { path = "crates/fb-core" }
+fb-schema = { path = "crates/fb-schema" }
+fb-codec = { path = "crates/fb-codec" }
+fb-diag = { path = "crates/fb-diag" }
+fb-sim = { path = "crates/fb-sim" }
+fb-assert = { path = "crates/fb-assert" }
+fb-live = { path = "crates/fb-live" }
+fb-license = { path = "crates/fb-license" }
+fb-hub = { path = "crates/fb-hub" }
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+flate2 = "1.1"
+quick-xml = "0.37"
+ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+base64 = "0.22"
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+clap = { version = "4.5", features = ["derive"] }
+axum = { version = "0.8", features = ["ws", "multipart"] }
+tokio = { version = "1.43", features = ["full"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "fs", "trace", "limit"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+wasm-bindgen = "0.2"
+serde-wasm-bindgen = "0.6"
+js-sys = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+urlencoding = "2.1"
+rand = "0.8"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+strip = "symbols"
