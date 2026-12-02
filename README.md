@@ -4,7 +4,8 @@
 
 Fieldbench is a cross-platform (Linux, macOS, Windows, WebAssembly), Git-native, CI-native vehicle, robotics, and industrial bus engineering platform built on a unified Rust Intermediate Representation (`fb-core`). It challenges dongle-locked, Windows-only incumbents (**Vector CANoe / CANalyzer**, **Intrepid Vehicle Spy**, **PEAK PCAN-Explorer**) with seven formally verified engines sharing one data model.
 
-- **Live Zero-Install Browser Workbench (WASM):** [https://huckcity.github.io/fieldbench/](https://huckcity.github.io/fieldbench/)
+- **Live Product & Zero-Install Browser Workbench (WASM):** [https://fieldbench.dev/](https://fieldbench.dev/) (mirror: [GitHub Pages](https://huckcity.github.io/fieldbench/))
+- **Packages:** `pip install fieldbench-sdk` · `npm install fieldbench-sdk` · Rust crates `fb-core`, `fb-schema`, `fb-codec`, `fb-diag`, `fb-sim`, `fb-assert`
 - **Documentation:** [Reference Manual](docs/MANUAL.md) · [Vector CANoe Migration Guide](docs/MIGRATION_CANOE.md) · [Reproducible Benchmarks](docs/BENCHMARKS.md) · [Security Architecture](docs/SECURITY.md)
 
 ---

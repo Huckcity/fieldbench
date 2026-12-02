@@ -428,5 +428,91 @@
         "returncode": 0
       }
     ]
+  },
+  {
+    "timestamp": "2026-12-02 03:28:54Z",
+    "total_passed": 714,
+    "total_failed": 0,
+    "all_green": true,
+    "loc": {
+      "rust_prod_loc": 58125,
+      "rust_test_loc": 21587,
+      "web_sdk_loc": 9557,
+      "total_prod_loc": 67682
+    },
+    "rows": [
+      {
+        "component": "fb-core",
+        "status": "PASS",
+        "passed": 9,
+        "failed": 0,
+        "elapsed_s": 1.33,
+        "summary": "9 passed, 0 failed",
+        "returncode": 0
+      },
+      {
+        "component": "fb-schema",
+        "status": "PASS",
+        "passed": 74,
+        "failed": 0,
+        "elapsed_s": 3.44,
+        "summary": "cantools 45.3.0 oracle 100% parity across 12 format matrices (94 messages, 580 signals, 7859 assertions passed)",
+        "returncode": 0
+      },
+      {
+        "component": "fb-codec",
+        "status": "PASS",
+        "passed": 122,
+        "failed": 0,
+        "elapsed_s": 2.98,
+        "summary": "oracle_passed=967 (crccheck=600, cantools=274, python-can=45, asammdf=48)",
+        "returncode": 0
+      },
+      {
+        "component": "fb-diag",
+        "status": "PASS",
+        "passed": 100,
+        "failed": 0,
+        "elapsed_s": 2.65,
+        "summary": "ISO 14229-1 UDS + 64KB ISO-TP Flash + 56-PID OBD-II + XCP DAQ + Sequencer + 1000-corpus Fuzz: 100 passed, 0 failed",
+        "returncode": 0
+      },
+      {
+        "component": "fb-sim",
+        "status": "PASS",
+        "passed": 96,
+        "failed": 0,
+        "elapsed_s": 2.4,
+        "summary": "96 passed, 0 failed (ISO 11898-1 arbitration, bus-load conservation, Restbus E2E, 9 fault kinds, FBS VM + 14 CAPL scripts, EV-600 twin)",
+        "returncode": 0
+      },
+      {
+        "component": "fb-assert",
+        "status": "PASS",
+        "passed": 95,
+        "failed": 0,
+        "elapsed_s": 1.77,
+        "summary": "95 passed, 0 failed | 550 randomized formulas, 39543 points checked, 0 mismatches (tol < 1e-10) | 1500 fuzz inputs (0 panics)",
+        "returncode": 0
+      },
+      {
+        "component": "fb-hub+live+license",
+        "status": "PASS",
+        "passed": 146,
+        "failed": 0,
+        "elapsed_s": 9.73,
+        "summary": "146 passed, 0 failed (Ed25519 licensing + live-key guard + SocketCAN/SLCAN/UDP/TCP/Replay + multi-tenant Hub + WebSocket + Stripe claim/webhook + ALGD legal)",
+        "returncode": 0
+      },
+      {
+        "component": "e2e-platform",
+        "status": "PASS",
+        "passed": 72,
+        "failed": 0,
+        "elapsed_s": 13.87,
+        "summary": "9-subcommand fieldbench CLI + 32 CLI/E2E tests + fb-wasm native & wasm32 OK",
+        "returncode": 0
+      }
+    ]
   }
 ]

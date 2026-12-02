@@ -139,7 +139,7 @@ MINTED_KEY=$(jq -r .mintedKey "$TMP_OUT")
 SESSION_ID=$(jq -r .sessionId "$TMP_OUT")
 
 echo "[sandbox] 6. Verifying Stripe-minted Ed25519 key in real release CLI binary..."
-"$BIN" license verify "$MINTED_KEY" --json | jq '{valid, tier, email: .claims.email, seats: .claims.seats, key_id: .claims.key_id}'
+FIELDBENCH_ACCEPT_SANDBOX_KEY=1 "$BIN" license verify "$MINTED_KEY" --json | jq '{valid, tier, email: .claims.email, seats: .claims.seats, key_id: .claims.key_id}'
 
 # Prove Pro gate blocks unlicensed MF4 export and unlocks with the sandbox-purchased key!
 "$BIN" sim run --scenario normal --duration-ms 500 --out "$TMP_TRACE_DIR/sample.asc" --json >/dev/null
@@ -149,7 +149,7 @@ if env -u FIELDBENCH_LICENSE HOME="$TMP_TRACE_DIR" "$BIN" trace convert "$TMP_TR
 else
   echo "[sandbox]    PASS: Unlicensed MF4 export cleanly blocked by Pro tier gate."
 fi
-FIELDBENCH_LICENSE="$MINTED_KEY" "$BIN" trace convert "$TMP_TRACE_DIR/sample.asc" --to mf4 -o "$TMP_TRACE_DIR/unlocked.mf4" --json | jq '{frames, output_format}'
+FIELDBENCH_ACCEPT_SANDBOX_KEY=1 FIELDBENCH_LICENSE="$MINTED_KEY" "$BIN" trace convert "$TMP_TRACE_DIR/sample.asc" --to mf4 -o "$TMP_TRACE_DIR/unlocked.mf4" --json | jq '{frames, output_format}'
 test -s "$TMP_TRACE_DIR/unlocked.mf4"
 echo "[sandbox]    PASS: Sandbox-purchased Ed25519 key unlocked MF4 export in real CLI binary!"
 

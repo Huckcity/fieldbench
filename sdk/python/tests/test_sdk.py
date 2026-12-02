@@ -728,7 +728,7 @@ class TestFieldbenchHubClient(unittest.TestCase):
         self.assertIn("connection refused", str(ctx2.exception))
 
     def test_package_version(self) -> None:
-        self.assertEqual(__version__, "0.2.0")
+        self.assertEqual(__version__, "0.2.1")
 
     def test_hub_url_encodes_project_and_share_ids(self) -> None:
         seen_urls: list[str] = []

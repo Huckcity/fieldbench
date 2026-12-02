@@ -3,6 +3,10 @@ name = "fb-schema"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"
+repository.workspace = true
+homepage.workspace = true
+keywords = ["dbc", "arxml", "kcd", "can", "automotive"]
+categories = ["embedded", "parsing"]
 description = "Multi-format bus database engine (DBC, KCD, SYM, ARXML, LDF, ODX, J1939), static linter, and schema diff"
 
 [dependencies]

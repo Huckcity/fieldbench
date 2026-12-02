@@ -3,6 +3,10 @@ name = "fb-codec"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"
+repository.workspace = true
+homepage.workspace = true
+keywords = ["can", "blf", "mf4", "isotp", "j1939"]
+categories = ["embedded", "encoding", "parsing"]
 description = "Bit-exact CAN/CAN-FD wire codec, AUTOSAR E2E, ISO-TP, J1939, SOME/IP, and binary trace logs (ASC/BLF/MF4/TRC/PCAPNG)"
 
 [dependencies]

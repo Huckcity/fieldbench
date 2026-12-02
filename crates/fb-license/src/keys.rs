@@ -30,6 +30,10 @@ pub const ENV_VERIFYING_KEY_B64: &str = "FIELDBENCH_VERIFYING_KEY_B64";
 /// Human-readable label for the deterministic sandbox Ed25519 seed (32 ASCII bytes).
 pub const SANDBOX_KEY_LABEL: &str = "fieldbench-v1-sandbox-ed25519key";
 
+/// Production Ed25519 verifying (public) key for live Fieldbench offline licence keys
+/// (the corresponding private seed lives solely in the operator's encrypted secret store).
+pub const PRODUCTION_VERIFYING_KEY_B64: &str = "pJPt4_mv3p6axZPw49dyn9rl6atrlF3TfQHSJ51gJX8";
+
 /// Fixed 32-byte labeled seed used for sandbox keypair derivation.
 const SANDBOX_KEY_SEED: [u8; 32] = *b"fieldbench-v1-sandbox-ed25519key";
 
@@ -166,13 +170,26 @@ pub fn sandbox_signing_key() -> SigningKey {
     SigningKey::from_bytes(&SANDBOX_KEY_SEED)
 }
 
+/// Return the embedded production Ed25519 verifying (public) key.
+pub fn production_verifying_key() -> VerifyingKey {
+    decode_verifying_key_b64(PRODUCTION_VERIFYING_KEY_B64)
+        .expect("embedded PRODUCTION_VERIFYING_KEY_B64 is a valid 32-byte Ed25519 point")
+}
+
 /// Return the default Ed25519 verifying (public) key used by offline verification.
 ///
-/// Matches [`sandbox_signing_key`] out-of-the-box so Hub sandbox checkout, CLI, and
-/// WASM Workbench interoperate seamlessly; production deployments override via
-/// `FIELDBENCH_VERIFYING_KEY_B64`.
+/// Release builds verify against [`production_verifying_key`] so public sandbox seeds
+/// cannot forge commercial licences; debug/test builds default to [`sandbox_signing_key`]'s
+/// public key so local tests interoperate seamlessly.
 pub fn default_verifying_key() -> VerifyingKey {
-    sandbox_signing_key().verifying_key()
+    #[cfg(debug_assertions)]
+    {
+        sandbox_signing_key().verifying_key()
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        production_verifying_key()
+    }
 }
 
 /// Validate claim invariants before minting a licence key.
@@ -218,11 +235,35 @@ pub fn mint_license_key(signing_key: &SigningKey, claims: &LicenseClaims) -> FbR
     Ok(format!("{LICENSE_KEY_PREFIX}{payload_b64}.{sig_b64}"))
 }
 
-/// Verify an offline Fieldbench licence key against the default verifying key.
+/// Verify an offline Fieldbench licence key against the production verifying key
+/// (plus sandbox key fallback in debug builds or when `FIELDBENCH_ACCEPT_SANDBOX_KEY=1` is set).
 ///
 /// Frozen contract signature preserved across CLI, Hub, and WASM Workbench.
 pub fn verify_license_key(key: &str, now_epoch_s: u64) -> LicenseStatus {
-    verify_license_key_with_pubkey(key, &default_verifying_key(), now_epoch_s)
+    let prod = verify_license_key_with_pubkey(key, &production_verifying_key(), now_epoch_s);
+    if prod.valid {
+        return prod;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let allow_sandbox = cfg!(debug_assertions)
+        || std::env::var("FIELDBENCH_ACCEPT_SANDBOX_KEY")
+            .ok()
+            .map(|v| matches!(v.trim(), "1" | "true" | "TRUE"))
+            .unwrap_or(false);
+    #[cfg(target_arch = "wasm32")]
+    let allow_sandbox = cfg!(debug_assertions);
+
+    if allow_sandbox {
+        let sb = verify_license_key_with_pubkey(
+            key,
+            &sandbox_signing_key().verifying_key(),
+            now_epoch_s,
+        );
+        if sb.valid || sb.claims.is_some() {
+            return sb;
+        }
+    }
+    prod
 }
 
 /// Verify an offline Fieldbench licence key against an explicit Ed25519 `VerifyingKey`.

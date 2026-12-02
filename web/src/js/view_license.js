@@ -50,6 +50,7 @@ export function initLicenseView(root, actions) {
           <div class="toolbar">
             <button type="button" class="btn btn-sm btn-primary" id="lic-verify-btn">Verify &amp; Activate Key</button>
             <button type="button" class="btn btn-sm" id="lic-clear-btn">Clear Stored Key</button>
+            <a class="btn btn-sm" href="https://billing.stripe.com/p/login/3cI3cwcS0c3Lbc5ceh9fW00" target="_blank" rel="noopener noreferrer">Manage Billing &amp; Invoices</a>
           </div>
 
           <div style="border-top:1px solid var(--border-hairline);padding-top:10px;">

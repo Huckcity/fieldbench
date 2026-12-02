@@ -3,6 +3,10 @@ name = "fb-diag"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"
+repository.workspace = true
+homepage.workspace = true
+keywords = ["uds", "obd2", "xcp", "automotive", "diagnostics"]
+categories = ["embedded", "network-programming"]
 description = "ISO 14229-1 UDS client & virtual ECU server, OBD-II SAE J1979, XCP calibration, and diagnostic sequencer"
 
 [dependencies]

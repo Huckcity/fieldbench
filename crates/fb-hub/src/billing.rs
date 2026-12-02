@@ -203,7 +203,7 @@ async fn perform_claim(
 
     let mut req_builder = state.http_client.get(&url).bearer_auth(stripe_key);
 
-    // Only attach Stripe-Context when explicitly configured & non-empty (required by stripe-sandbox skill)
+    // Only attach Stripe-Context (plus pinned Stripe-Version required by org keys) when non-empty
     if let Some(ctx) = state
         .config
         .stripe_context
@@ -211,7 +211,9 @@ async fn perform_claim(
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        req_builder = req_builder.header("Stripe-Context", ctx);
+        req_builder = req_builder
+            .header("Stripe-Context", ctx)
+            .header("Stripe-Version", "2025-08-27.basil");
     }
 
     let resp = req_builder.send().await.map_err(|e| {
@@ -693,6 +695,25 @@ pub async fn stripe_webhook(
                 .into_response();
         }
     };
+
+    // Guard against mode cross-contamination (test event reaching a live-mode Hub)
+    let hub_is_live = state.config.allow_live_stripe
+        && state
+            .config
+            .stripe_key
+            .as_deref()
+            .map(fb_license::is_live_stripe_key)
+            .unwrap_or(false);
+    if hub_is_live && event.get("livemode").and_then(Value::as_bool) == Some(false) {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({
+                "error": "livemode_mismatch",
+                "message": "Rejected test-mode Stripe webhook on live-mode Hub."
+            })),
+        )
+            .into_response();
+    }
 
     let event_id = event
         .get("id")

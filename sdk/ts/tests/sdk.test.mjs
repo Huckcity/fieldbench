@@ -15,8 +15,8 @@ function makeJsonResponse(payload, status = 200) {
   });
 }
 
-test("SDK version matches package version 0.2.0", () => {
-  assert.equal(SDK_VERSION, "0.2.0");
+test("SDK version matches package version 0.2.1", () => {
+  assert.equal(SDK_VERSION, "0.2.1");
 });
 
 test("StlSuiteBuilder builds canonical EV-600 .fbt syntax", () => {

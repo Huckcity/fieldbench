@@ -3,6 +3,10 @@ name = "fb-sim"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"
+repository.workspace = true
+homepage.workspace = true
+keywords = ["can", "restbus", "capl", "hil", "simulation"]
+categories = ["embedded", "simulation"]
 description = "Deterministic discrete-event CAN/CAN-FD bus simulator, Restbus generator, fault injection, FBS scripting VM, CAPL transpiler, and EV-600 digital twin"
 
 [dependencies]

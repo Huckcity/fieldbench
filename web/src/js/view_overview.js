@@ -207,12 +207,19 @@ export function initOverviewView(root, actions) {
   const previewMatrixEl = root.querySelector("#ov-preview-matrix");
   const previewSelect = root.querySelector("#ov-preview-msg-select");
 
+  const LIVE_DEFAULT_LINKS = {
+    pro: "https://buy.stripe.com/fZueVeaJSc3L93X5PT9fW0P",
+    pro_perpetual: "https://buy.stripe.com/6oUfZi19i4Bj6VPceh9fW0Q",
+    team: "https://buy.stripe.com/4gMfZi05e7Nv7ZTgux9fW0R",
+    site: "https://buy.stripe.com/6oU6oI8BKffX6VPdil9fW0S",
+  };
+
   const renderPricing = () => {
     const grid = root.querySelector("#ov-pricing-grid");
-    const proLink = getBuyLink("pro");
-    const proPerpLink = getBuyLink("pro_perpetual") || proLink;
-    const teamLink = getBuyLink("team");
-    const siteLink = getBuyLink("site");
+    const proLink = getBuyLink("pro") || LIVE_DEFAULT_LINKS.pro;
+    const proPerpLink = getBuyLink("pro_perpetual") || LIVE_DEFAULT_LINKS.pro_perpetual;
+    const teamLink = getBuyLink("team") || LIVE_DEFAULT_LINKS.team;
+    const siteLink = getBuyLink("site") || LIVE_DEFAULT_LINKS.site;
 
     const actionBtn = (tier, label, link, primary = false) => {
       const cls = primary ? "btn btn-primary" : "btn";

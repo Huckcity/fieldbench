@@ -44,7 +44,7 @@ class FieldbenchHubClient:
         url = f"{self.base_url}{path}"
         headers: dict[str, str] = {
             "Accept": "application/json",
-            "User-Agent": "fieldbench-python-sdk/0.2.0",
+            "User-Agent": "fieldbench-python-sdk/0.2.1",
         }
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"

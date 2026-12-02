@@ -3,6 +3,10 @@ name = "fb-core"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"
+repository.workspace = true
+homepage.workspace = true
+keywords = ["can", "can-fd", "automotive", "dbc", "uds"]
+categories = ["embedded", "parsing", "simulation"]
 description = "Unified bus, signal, diagnostic, simulation, and temporal assertion IR for Fieldbench"
 
 [dependencies]

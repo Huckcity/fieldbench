@@ -16,7 +16,7 @@ Automotive, EV, robotics, and industrial firmware teams routinely pay €5k–�
 
 I built **Fieldbench** to move that whole bench into one cross-platform Rust engine that runs natively on Linux/macOS/Windows, in headless CI, and directly inside a browser tab via WebAssembly:
 
-- **Zero-install browser demo (runs 100% locally in WASM):** https://huckcity.github.io/fieldbench/
+- **Zero-install browser demo (runs 100% locally in WASM):** https://fieldbench.dev/
 - **Source & CLI:** https://github.com/Huckcity/fieldbench
 
 What's inside (7 engines sharing one IR):
@@ -46,7 +46,7 @@ Would love feedback from anyone doing EV, robotics, or HIL work — especially o
 Sharing **Fieldbench** — a single-binary Rust CLI + browser WASM workbench designed for teams who want CAN/CAN-FD schema linting, 64-byte bit-occupancy matrices, BLF/MF4 oscilloscope plotting, ISO 14229 UDS diagnostics/flashing, Restbus simulation, CAPL transpilation, and headless CI temporal assertions (JUnit + SARIF) on Linux/macOS/Windows without a €15k Windows dongle.
 
 You can try the full 6-ECU EV-600 twin, load your own `.dbc`/`.arxml`/`.blf`/`.mf4`/`.asc` locally (files never leave your browser), run a 64 KB ISO-TP CAN-FD flash, and test STL safety assertions directly in WebAssembly:
-- Live WASM bench: https://huckcity.github.io/fieldbench/
+- Live WASM bench: https://fieldbench.dev/
 - Repo + reproducible benchmarks: https://github.com/Huckcity/fieldbench
 
 Measured release numbers (`./bench/scoreboard` & `fuzz_and_bench`):

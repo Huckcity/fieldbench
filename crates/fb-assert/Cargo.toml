@@ -3,6 +3,10 @@ name = "fb-assert"
 version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"
+repository.workspace = true
+homepage.workspace = true
+keywords = ["stl", "temporal-logic", "can", "verification", "junit"]
+categories = ["development-tools::testing", "science"]
 description = "Signal Temporal Logic (STL/MTL) robustness evaluator, bus conformance assertions, trace regression diff, and JUnit/SARIF/HTML reports"
 
 [dependencies]

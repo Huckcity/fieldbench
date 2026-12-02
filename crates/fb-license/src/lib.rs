@@ -19,9 +19,10 @@ pub use fb_core::{FbError, FbResult, LicenseClaims, LicenseFeature, LicenseStatu
 pub use gate::{FREE_TIER_MAX_TRACE_FRAMES, TierGate};
 pub use keys::{
     ENV_LICENSE_KEY, ENV_SIGNING_KEY_B64, ENV_VERIFYING_KEY_B64, KeyPair, LICENSE_KEY_PREFIX,
-    MAX_CLOCK_SKEW_SECS, SANDBOX_KEY_LABEL, decode_signing_key_b64, decode_verifying_key_b64,
-    default_verifying_key, encode_signing_key_b64, encode_verifying_key_b64, mint_license_key,
-    sandbox_keypair, sandbox_signing_key, verify_license_key, verify_license_key_with_pubkey,
+    MAX_CLOCK_SKEW_SECS, PRODUCTION_VERIFYING_KEY_B64, SANDBOX_KEY_LABEL, decode_signing_key_b64,
+    decode_verifying_key_b64, default_verifying_key, encode_signing_key_b64,
+    encode_verifying_key_b64, mint_license_key, production_verifying_key, sandbox_keypair,
+    sandbox_signing_key, verify_license_key, verify_license_key_with_pubkey,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use storage::{

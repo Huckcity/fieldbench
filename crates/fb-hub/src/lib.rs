@@ -212,13 +212,15 @@ pub fn build_router(state: Arc<HubState>) -> Router {
         .route("/api/v1/billing/webhook", post(billing::stripe_webhook))
         .route("/api/v1/billing/status", get(billing::billing_status))
         .route("/api/v1/billing/resend", post(billing::billing_resend))
-        // ALGD LTD legal pages
+        // ALGD LTD legal pages & crawl metadata
         .route("/terms", get(legal::terms_page))
         .route("/terms/", get(legal::terms_page))
         .route("/privacy", get(legal::privacy_page))
         .route("/privacy/", get(legal::privacy_page))
         .route("/refunds", get(legal::refunds_page))
         .route("/refunds/", get(legal::refunds_page))
+        .route("/robots.txt", get(robots_txt))
+        .route("/sitemap.xml", get(sitemap_xml))
         .with_state(state);
 
     if let Some(dir) = static_dir {
@@ -234,6 +236,39 @@ pub fn build_router(state: Arc<HubState>) -> Router {
             security::rate_limit_middleware,
         ))
         .layer(middleware::from_fn(security::security_headers_middleware))
+}
+
+async fn robots_txt() -> (
+    [(axum::http::header::HeaderName, &'static str); 1],
+    &'static str,
+) {
+    (
+        [(
+            axum::http::header::CONTENT_TYPE,
+            "text/plain; charset=utf-8",
+        )],
+        "User-agent: *\nAllow: /\nSitemap: https://fieldbench.dev/sitemap.xml\n",
+    )
+}
+
+async fn sitemap_xml() -> (
+    [(axum::http::header::HeaderName, &'static str); 1],
+    &'static str,
+) {
+    (
+        [(
+            axum::http::header::CONTENT_TYPE,
+            "application/xml; charset=utf-8",
+        )],
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://fieldbench.dev/</loc></url>
+  <url><loc>https://fieldbench.dev/terms</loc></url>
+  <url><loc>https://fieldbench.dev/privacy</loc></url>
+  <url><loc>https://fieldbench.dev/refunds</loc></url>
+</urlset>
+"#,
+    )
 }
 
 /// Serve the Fieldbench Hub on an already-bound [`TcpListener`] (useful for ephemeral test ports).

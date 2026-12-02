@@ -1,0 +1,36 @@
+app = "fieldbench-hub"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  FIELDBENCH_BIND = "0.0.0.0:8080"
+  FIELDBENCH_DB = "/data/fieldbench-hub.sqlite"
+  FIELDBENCH_STATIC_DIR = "/app/web/dist"
+  FIELDBENCH_ALLOW_LIVE_STRIPE = "1"
+  STRIPE_CONTEXT = "acct_1UKO7rISCz7PyaP9"
+  FIELDBENCH_PLANS = '{"plink_1Ui44UISCz7PyaP9QRxxA7BQ":"pro","price_1Ui44TISCz7PyaP9PUZTPnUY":"pro","plink_1Ui44VISCz7PyaP92au1mjWF":"pro","price_1Ui44VISCz7PyaP9ynKsdoSe":"pro","plink_1Ui44XISCz7PyaP9Neordnbz":"team","price_1Ui44WISCz7PyaP9EYG8e7Or":"team","plink_1Ui44YISCz7PyaP91xWUkkgM":"site","price_1Ui44YISCz7PyaP92Q8TD6xH":"site"}'
+  FIELDBENCH_BUY_LINKS = '{"pro":"https://buy.stripe.com/fZueVeaJSc3L93X5PT9fW0P","pro_perpetual":"https://buy.stripe.com/6oUfZi19i4Bj6VPceh9fW0Q","team":"https://buy.stripe.com/4gMfZi05e7Nv7ZTgux9fW0R","site":"https://buy.stripe.com/6oU6oI8BKffX6VPdil9fW0S"}'
+
+[[mounts]]
+  source = "fb_hub_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/api/v1/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

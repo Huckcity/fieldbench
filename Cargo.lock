@@ -434,7 +434,7 @@ checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
 
 [[package]]
 name = "fb-assert"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fb-codec",
  "fb-core",
@@ -444,7 +444,7 @@ dependencies = [
 
 [[package]]
 name = "fb-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "clap",
  "fb-assert",
@@ -462,7 +462,7 @@ dependencies = [
 
 [[package]]
 name = "fb-codec"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fb-core",
  "flate2",
@@ -472,7 +472,7 @@ dependencies = [
 
 [[package]]
 name = "fb-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -481,7 +481,7 @@ dependencies = [
 
 [[package]]
 name = "fb-diag"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fb-codec",
  "fb-core",
@@ -491,7 +491,7 @@ dependencies = [
 
 [[package]]
 name = "fb-hub"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "axum",
  "fb-assert",
@@ -517,7 +517,7 @@ dependencies = [
 
 [[package]]
 name = "fb-license"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -529,7 +529,7 @@ dependencies = [
 
 [[package]]
 name = "fb-live"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fb-codec",
  "fb-core",
@@ -540,7 +540,7 @@ dependencies = [
 
 [[package]]
 name = "fb-schema"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fb-core",
  "quick-xml",
@@ -550,7 +550,7 @@ dependencies = [
 
 [[package]]
 name = "fb-sim"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fb-codec",
  "fb-core",
@@ -560,7 +560,7 @@ dependencies = [
 
 [[package]]
 name = "fb-wasm"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fb-assert",
  "fb-codec",

@@ -3,14 +3,14 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "fieldbench"
-version = "0.2.0"
+name = "fieldbench-sdk"
+version = "0.2.1"
 description = "Typed Python SDK for the Fieldbench CAN/CAN-FD/UDS/STL bus engineering platform"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
 authors = [
-    { name = "Fieldbench Engineering", email = "engineering@fieldbench.dev" },
+    { name = "ALGD LTD", email = "support@fieldbench.dev" },
 ]
 keywords = [
     "can",
@@ -45,8 +45,8 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://fieldbench.dev"
-Documentation = "https://fieldbench.dev/docs"
-Repository = "https://github.com/fieldbench/fieldbench"
+Documentation = "https://github.com/Huckcity/fieldbench/blob/main/docs/MANUAL.md"
+Repository = "https://github.com/Huckcity/fieldbench"
 
 [tool.setuptools.packages.find]
 where = ["src"]

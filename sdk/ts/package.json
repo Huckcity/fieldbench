@@ -1,7 +1,13 @@
 {
-  "name": "@fieldbench/sdk",
-  "version": "0.2.0",
+  "name": "fieldbench-sdk",
+  "version": "0.2.1",
   "description": "Zero-dependency TypeScript SDK for Fieldbench bus schemas, STL temporal assertions, and Team Trace Hub API",
+  "homepage": "https://fieldbench.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Huckcity/fieldbench.git",
+    "directory": "sdk/ts"
+  },
   "license": "Apache-2.0",
   "type": "module",
   "main": "./src/index.ts",

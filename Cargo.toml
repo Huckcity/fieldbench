@@ -15,16 +15,18 @@ members = [
 ]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
+repository = "https://github.com/Huckcity/fieldbench"
+homepage = "https://fieldbench.dev"
 
 [workspace.dependencies]
-fb-core = { path = "crates/fb-core" }
-fb-schema = { path = "crates/fb-schema" }
-fb-codec = { path = "crates/fb-codec" }
-fb-diag = { path = "crates/fb-diag" }
-fb-sim = { path = "crates/fb-sim" }
-fb-assert = { path = "crates/fb-assert" }
+fb-core = { path = "crates/fb-core", version = "0.2.1" }
+fb-schema = { path = "crates/fb-schema", version = "0.2.1" }
+fb-codec = { path = "crates/fb-codec", version = "0.2.1" }
+fb-diag = { path = "crates/fb-diag", version = "0.2.1" }
+fb-sim = { path = "crates/fb-sim", version = "0.2.1" }
+fb-assert = { path = "crates/fb-assert", version = "0.2.1" }
 fb-live = { path = "crates/fb-live" }
 fb-license = { path = "crates/fb-license" }
 fb-hub = { path = "crates/fb-hub" }

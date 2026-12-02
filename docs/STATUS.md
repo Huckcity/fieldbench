@@ -1,29 +1,26 @@
 # Fieldbench Status
 
-**Current Milestone:** M2 Shipped (`v0.2.0` — Full 7-Engine Platform, CLI, WASM Workbench, Hosted Hub, SDKs, VS Code Extension, Tauri Desktop Shell, Stripe Sandbox Proven)
+**Current Milestone:** M2 Live Launch Shipped (`v0.2.1` — LIVE at `https://fieldbench.dev` with Live Stripe Billing, Production Ed25519 Keys, Hosted Fly.io Team Hub, Registered in Estate & Lookout)
 **Last Updated:** 2026-12-02
 
-## Final Verified Scoreboard (All Green on `main`)
+## Live Production Infrastructure
+- **Domain:** `https://fieldbench.dev` (Cloudflare Registrar, zone `82e3f147f412246129ce9acb1e1dc19e`, auto-renew on, renews `2027-12-02`; `www.fieldbench.dev` 301 → apex; Cloudflare Email Routing `support@fieldbench.dev` & `hello@fieldbench.dev` active; TLS strict + Let's Encrypt RSA/ECDSA + HSTS on IPv4 & IPv6)
+- **Hosted Hub (`fb-hub`):** Fly.io app `fieldbench-hub` (region `lhr`, `shared-cpu-1x / 512mb`, encrypted persistent SQLite volume `fb_hub_data` `vol_v8e58y0mjy2z7x1v` mounted at `/data`)
+- **Production Ed25519 Verifying Key (public):** `pJPt4_mv3p6axZPw49dyn9rl6atrlF3TfQHSJ51gJX8` (private signing seed stored only in encrypted `secrets` as `FIELDBENCH_LICENCE_SIGNING_KEY` and Fly secret `FIELDBENCH_SIGNING_KEY_B64`)
+- **Live Stripe Objects (ALGD shared `acct_1UKO7rISCz7PyaP9`):**
+  - Pro Annual ($490/yr): `prod_VjX8675SNcrs0h` / `price_1Ui44TISCz7PyaP9PUZTPnUY` / `plink_1Ui44UISCz7PyaP9QRxxA7BQ` (`https://buy.stripe.com/fZueVeaJSc3L93X5PT9fW0P`)
+  - Pro Perpetual ($590 one-time): `prod_VjX8MA8cZJt84G` / `price_1Ui44VISCz7PyaP9ynKsdoSe` / `plink_1Ui44VISCz7PyaP92au1mjWF` (`https://buy.stripe.com/6oUfZi19i4Bj6VPceh9fW0Q`)
+  - Team Annual ($1,990/yr, 5 seats): `prod_VjX89mttr4rRrQ` / `price_1Ui44WISCz7PyaP9EYG8e7Or` / `plink_1Ui44XISCz7PyaP9Neordnbz` (`https://buy.stripe.com/4gMfZi05e7Nv7ZTgux9fW0R`)
+  - Site / Enterprise Annual ($6,900/yr): `prod_VjX8uMzD1XC7NM` / `price_1Ui44YISCz7PyaP92Q8TD6xH` / `plink_1Ui44YISCz7PyaP91xWUkkgM` (`https://buy.stripe.com/6oU6oI8BKffX6VPdil9fW0S`)
+  - Live Webhook Endpoint: `we_1Ui44ZISCz7PyaP9GDloaAq9` → `https://fieldbench.dev/api/v1/billing/webhook` (secret stored only in `secrets` as `FIELDBENCH_STRIPE_WEBHOOK_SECRET` and Fly secret `STRIPE_WEBHOOK_SECRET`)
+  - Customer Portal: `https://billing.stripe.com/p/login/3cI3cwcS0c3Lbc5ceh9fW00`
+
+## Verified Scoreboard (All Green on `main`)
 - **Production LOC:** `67,136+` (Rust: `57,591+`, Web/SDK: `9,545+`; Rust test/judge LOC: `21,571+`)
-- **Automated Test Suite:** **825 passed, 0 failed** (`714` Cargo tests + `74` Web/WCAG/CSP tests + `22` Python SDK tests + `15` TypeScript SDK tests)
-- **Lint & WASM32:** `cargo fmt --all --check` PASS · `cargo clippy --workspace --all-targets -- -D warnings` 0 warnings · `wasm32-unknown-unknown` release build clean (`2.31 MiB`)
-- **Differential & Mathematical Oracles:**
-  - `cantools 45.3.0`: 100% parity across 12 DBC/KCD/SYM/ARXML matrices (94 messages, 580 signals, **7,859 assertions**)
-  - `crccheck` (600) + `cantools` (274) + `python-can` (45 incl. binary zlib BLF) + `asammdf` (48 incl. binary MDF 4.10): **967 checks, 0 mismatches**
-  - STL O(N) Lemire/Donzé vs independent O(N²) oracle: **550 randomized formulas, 39,543 evaluation points, 0 mismatches** (`tol < 1e-10`)
-- **Adversarial Multi-Parser Fuzzing (`--release`):** **240,000 hostile inputs** across 16 parser groups, **0 panics, 0 OOMs**
-- **Release Binary Throughput:** **10.39M frames/s** (`81.77M signals/s`) streaming decode · **821× real-time** 6-ECU EV-600 simulation · **9.77M frames/s** BLF read · **26.15M frames/s** MF4 write · **12 ms** 15-rule STL suite over 60 s
-- **Playwright Desktop (1280×800) & Mobile (390×844):** 0 console errors, 0 page errors, 0 px horizontal overflow across all 7 views + `/terms`, `/privacy`, `/refunds`; WCAG 2.1 contrast 5.88:1–16.78:1
-- **Stripe ALGD Tests Sandbox Proof (`acct_1UKdiKRCupACf0ZE`):**
-  - Sandbox payment links created (`Pro $490/yr`, `Team $1,990/yr`, `Site $6,900/yr`)
-  - Paid Pro link live in Playwright with `4242` card → redirected to `/claim?session_id=cs_test_...` → minted real Ed25519 `FB1-...` key → single-use reload blocked → unlocked `PRO` in browser WASM → verified `valid: true, tier: "pro"` in `target/release/fieldbench license verify` → unlocked Pro-gated binary MF4 export → canceled subscription via CLI → `stripe listen` delivered `[200]` webhook → `/api/v1/billing/status` flipped `active: false, tier: "free"`
+- **Automated Test Suite:** **825 passed, 0 failed** (`714` Cargo + `74` Web/WCAG/CSP + `22` Python SDK + `15` TypeScript SDK), `0` clippy warnings (`-D warnings`)
+- **Differential & Mathematical Oracles:** `cantools 45.3.0` (7,859 assertions, 100% parity), `crccheck`/`cantools`/`python-can`/`asammdf` (967 checks), STL O(N) vs O(N²) oracle (550 formulas / 39,543 pts, 0 mismatches), 240,000-input multi-parser release fuzz (0 panics)
+- **Release Throughput:** `10.41M frames/s` decode · `821× real-time` EV-600 twin · `7.99M f/s` BLF read · `25.68M f/s` MF4 write · `14 ms` 15-rule STL suite over 60 s
 
 ## Resume Instructions (Next Session — M3)
 1. Read `docs/CHARTER.md` and `docs/STATUS.md`, run `python3 bench/scoreboard`.
-2. After Adam approves `fieldbench.dev` domain & live Stripe objects: provision Cloudflare DNS + Fly.io `fb-hub` deployment, switch Stripe payment links to live mode (`FIELDBENCH_ALLOW_LIVE_STRIPE=1` + production Ed25519 signing seed in `secrets`), register in `Huckcity/factory` `estate/estate.json` & Lookout.
-3. M3 backlog: native Linux SocketCAN kernel `AF_CAN` live socket binding, FlexRay/SOME-IP-SD ARXML communication matrix parsing, VS Code Marketplace & PyPI/npm/crates.io registry publishing, signed Tauri desktop releases.
-
-## Approvals Owed by Adam (Batched)
-1. Domain registration: **`fieldbench.dev`** (verified available via Google RDAP 404).
-2. Live Stripe products, recurring prices ($490/yr Pro, $1,990/yr Team, $6,900/yr Site + $590 perpetual Pro), payment links, and webhook endpoint on ALGD shared (`acct_1UKO7rISCz7PyaP9`) or a dedicated Fieldbench account.
-3. Hosting approval for `fb-hub` (Fly.io app + SQLite volume) and optional code-signing / marketplace accounts (PyPI, npm, VS Code Marketplace, crates.io) + posting launch drafts (`docs/LAUNCH_DRAFTS.md`).
+2. M3 engineering backlog: native Linux `AF_CAN` live socket binding inside `fb-live`, FlexRay/SOME-IP-SD ARXML communication matrices, VS Code Marketplace `.vsix` packaging & submission, signed Tauri desktop releases, Google Search Console verification for `sc-domain:fieldbench.dev`.
