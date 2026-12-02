@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Free Online BLF &amp; ASAM MF4 Viewer &amp; Oscilloscope — Fieldbench</title>
+  <meta name="description" content="Open Vector .blf (zlib CAN-FD), ASAM .mf4 (##DT/##DZ), .asc, .trc, and candump logs locally in browser WASM. Dual-cursor oscilloscope &amp; DBC decode—zero upload.">
+  <link rel="canonical" href="https://fieldbench.dev/blf-mf4-viewer/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Free Online BLF &amp; ASAM MF4 Trace Viewer &amp; Dual-Cursor Oscilloscope">
+  <meta property="og:description" content="Decode Vector BLF, ASAM MDF4, ASC, TRC, Candump, and PCAPNG locally in your browser with DBC/ARXML signals—zero file upload.">
+  <meta property="og:url" content="https://fieldbench.dev/blf-mf4-viewer/">
+  <meta property="og:image" content="https://fieldbench.dev/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://fieldbench.dev/og-card.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230D1014'/%3E%3Crect x='2' y='2' width='28' height='28' rx='2' fill='none' stroke='%232A3441' stroke-width='2'/%3E%3Cpolyline points='4,20 9,20 12,10 16,23 20,12 23,18 28,18' fill='none' stroke='%23F59E0B' stroke-width='2.5' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="bus-strip">
+      <div class="bus-strip-top">
+        <div class="bus-strip-left">
+          <a class="brand-mark" href="../"><span class="brand-dot" aria-hidden="true"></span><span>FIELDBENCH</span></a>
+          <span class="bus-stencil hide-mobile">BINARY LOGS · BLF · MF4 · ASC · TRC · CANDUMP · PCAPNG</span>
+        </div>
+        <div class="bus-strip-right">
+          <a class="btn btn-sm btn-primary" href="../?tab=trace">Open Oscilloscope &amp; Trace Viewer →</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="guide-shell">
+      <section class="guide-hero">
+        <div class="hero-kicker">
+          <span class="pill pill-pass">100% LOCAL IN BROWSER WASM · ZERO UPLOAD</span>
+          <span>10.4M FRAMES/S DECODE · VERIFIED VS PYTHON-CAN &amp; ASAMMDF</span>
+        </div>
+        <h1>Open binary Vector BLF and ASAM MF4 logs in your browser — no upload, no Windows VM.</h1>
+        <p>
+          Drop a compressed Vector <code>.blf</code> (Classic CAN &amp; 64-byte CAN-FD), ASAM MDF 4.10 <code>.mf4</code> (<code>##DT</code>/<code>##DZ</code>), Vector <code>.asc</code>, PEAK <code>.trc</code>, Linux <code>candump</code>, or <code>.pcapng</code> capture alongside your <code>.dbc</code> or <code>.arxml</code>. Plot up to 5 decoded channels with dual measurement cursors (Δt / Hz / Δy), inspect AUTOSAR E2E CRC health per frame, and export decoded CSV or ASC free.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="../?tab=trace">Launch Trace &amp; Oscilloscope</a>
+          <a class="btn" href="https://github.com/Huckcity/fieldbench/releases/latest" target="_blank" rel="noopener noreferrer">Download Native CLI (Multi-GB Files) ↗</a>
+          <a class="btn" href="../#ov-pricing-section">Pro BLF/MF4 Export ($490/yr)</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Measured Codec &amp; Interoperability Proof</h2>
+        </div>
+        <div class="panel-body">
+          <div class="guide-steps">
+            <div class="guide-step">
+              <h3>Real Binary BLF &amp; MDF4</h3>
+              <p>967 bidirectional differential oracle checks against <code>python-can</code>, <code>asammdf</code>, <code>cantools</code>, and <code>crccheck</code> — including zlib BLF <code>CAN_FD_MESSAGE_64</code> and MDF4 <code>##DZ</code> blocks.</p>
+            </div>
+            <div class="guide-step">
+              <h3>10.4M Frames/s Native CLI</h3>
+              <p>Browser WASM handles quick interactive captures up to hundreds of MB in RAM; for multi-gigabyte fleet logs, run the native CLI at 7.99–9.77M f/s BLF read and 25.7M f/s MF4 write.</p>
+            </div>
+            <div class="guide-step">
+              <h3>AUTOSAR E2E CRC Verification</h3>
+              <p>Validates all 7 AUTOSAR R22-11 E2E profiles (P01, P02, P04, P05, P06, P07, P11) directly on every trace row so corrupted counters and CRCs jump out in rose.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Convert &amp; Decode in One CLI Command</h2>
+        </div>
+        <div class="panel-body">
+          <pre class="code-output"># Free Community (up to 100k frames): decode BLF/MF4 to CSV or ASC
+fieldbench trace convert drive_test.blf --db powertrain.dbc -o decoded.csv
+
+# Pro ($490/yr or $590 perpetual): unlimited frames + binary BLF / MDF4 export
+fieldbench trace convert fleet_capture.asc --db powertrain.dbc -o archive.mf4</pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-links">
+        <a href="../">Workbench</a>
+        <a href="../vs-vector-canoe/">vs CANoe</a>
+        <a href="../dbc-viewer/">DBC Viewer</a>
+        <a href="../can-ci-stl/">CI &amp; STL</a>
+        <a href="https://github.com/Huckcity/fieldbench" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="../terms/">Terms</a>
+        <a href="../privacy/">Privacy</a>
+        <a href="../refunds/">Refunds</a>
+        <a href="mailto:support@fieldbench.dev">support@fieldbench.dev</a>
+      </div>
+      <div>Fieldbench · Local WASM BLF &amp; ASAM MF4 Viewer</div>
+    </footer>
+  </div>
+</body>
+</html>

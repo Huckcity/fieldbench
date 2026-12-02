@@ -162,11 +162,12 @@ pub async fn privacy_page() -> Html<String> {
     <span>COOKIES: 1 SESSION (fb_session)</span>
   </div>
 
-  <h2>1. Data Controller</h2>
+  <h2>1. Data Controller &amp; Zero-Upload Browser Workbench</h2>
   <p>Controller: {entity}. Data-protection contact: <a href="mailto:{email}" style="color:var(--cyan)">{email}</a>.</p>
+  <p><strong>Standalone Browser Workbench (100% Local WebAssembly):</strong> When you inspect DBC, KCD, SYM, ARXML, LDF, ODX, ASC, BLF, MF4, TRC, PCAPNG, or CAPL files in the browser Workbench at <code>fieldbench.dev</code>, parsing, plotting, simulation, UDS diagnostics, STL evaluation, and offline Ed25519 licence verification execute locally inside your browser tab. Your schemas and bus captures are never uploaded to our servers unless you explicitly sign in and upload them to a Hosted Team Trace Hub project.</p>
 
-  <h2>2. What We Hold</h2>
-  <p>We hold account details (email address and salted password digest), the operational engineering records your team uploads to the Team Trace Hub (schemas, bus traces, assertion runs), SHA-256 hashes of issued offline licence keys (never plaintext licence keys), and billing identifiers from Stripe, Inc. — never payment card data. The customer is the controller of the records it uploads; we are the processor.</p>
+  <h2>2. What We Hold (Hosted Team Hub &amp; Billing Only)</h2>
+  <p>When you create a Hosted Team Trace Hub account or purchase a paid licence, we hold account details (email address and salted password digest), the operational engineering records your team uploads to the Team Trace Hub (schemas, bus traces, assertion runs), SHA-256 hashes of issued offline licence keys (never plaintext licence keys), and billing identifiers from Stripe, Inc. — never payment card data. The customer is the controller of the records it uploads; we are the processor.</p>
 
   <h2>3. Infrastructure &amp; Sub-processors</h2>
   <p>Hosted Team Trace Hub data lives on servers operated by Fly.io (US Virginia) with the SQLite database stored on an encrypted-at-rest volume. Payments and subscription invoicing are handled by Stripe, Inc.</p>

@@ -44,15 +44,25 @@ function formatByteOrder(bo) {
   return bo === "big_endian" ? "Motorola (BE @0)" : "Intel (LE @1)";
 }
 
+function formatSpanLabel(name, spanBits, sigObj, compact) {
+  if (!name) return "";
+  if (spanBits >= 4) {
+    const meta = !compact && sigObj
+      ? ` · ${sigObj.bit_length}b ${sigObj.byte_order === "big_endian" ? "BE" : "LE"}`
+      : "";
+    return `${name}${meta}`;
+  }
+  if (spanBits >= 2) {
+    return name.length <= 12 ? name : shortSigLabel(name);
+  }
+  return shortSigLabel(name);
+}
+
 /**
  * Render an interactive Bit-Occupancy Matrix into `container`.
- * @param {HTMLElement} container
- * @param {object} opts
- * @param {object} opts.layout - MessageBitLayout from `engine.getMessageBitLayout(msgId)`
- * @param {object|null} opts.message - Optional MessageSummary with full SignalSummary[]
- * @param {boolean} [opts.compact=false]
- * @param {string|null} [opts.selectedSignal=null]
- * @param {function} [opts.onSelectSignal]
+ * Contiguous bits belonging to the same non-overlapping signal within a byte
+ * are merged via `<td colspan="N">` (CANdb++ / Saleae style) so full signal
+ * names read clearly instead of repeating 4-char abbreviations.
  */
 export function renderBitMatrix(container, opts) {
   const { layout, message, compact = false, onSelectSignal } = opts;
@@ -100,34 +110,61 @@ export function renderBitMatrix(container, opts) {
     let rowsHtml = "";
     for (let byte = 0; byte < dlc; byte += 1) {
       let colsHtml = `<td class="byte-label">B${byte}</td>`;
-      for (let bit = 7; bit >= 0; bit -= 1) {
+      let bit = 7;
+      while (bit >= 0) {
         const cell = cellMap.get(`${byte}:${bit}`);
         const sigs = cell?.signals || [];
         const isOverlap = sigs.length > 1;
         const primary = sigs[0] || "";
+
+        // Merge contiguous bits of the same single non-overlapping signal in this byte
+        let span = 1;
+        let hasMsb = (cell?.msb_of || []).length > 0;
+        let hasLsb = (cell?.lsb_of || []).length > 0;
+
+        if (primary && !isOverlap) {
+          while (bit - span >= 0) {
+            const nextCell = cellMap.get(`${byte}:${bit - span}`);
+            const nextSigs = nextCell?.signals || [];
+            if (nextSigs.length === 1 && nextSigs[0] === primary) {
+              if ((nextCell?.msb_of || []).length > 0) hasMsb = true;
+              if ((nextCell?.lsb_of || []).length > 0) hasLsb = true;
+              span += 1;
+            } else {
+              break;
+            }
+          }
+        }
+
         const color = primary ? sigColors.get(primary) : null;
-        const isMsb = (cell?.msb_of || []).length > 0;
-        const isLsb = (cell?.lsb_of || []).length > 0;
+        const sigObj = primary ? sigMap.get(primary) : null;
         const isSelected = Boolean(activeSigName && sigs.includes(activeSigName));
-        const bitPos = byte * 8 + bit;
+        const highBit = bit;
+        const lowBit = bit - span + 1;
+        const bitPos = byte * 8 + highBit;
         const styleAttr = color && !isOverlap
           ? `style="background:${color.bg};border-color:${color.border};"`
           : "";
         const cls = [
           isOverlap ? "bit-cell-overlap" : "",
           isSelected ? "bit-cell-selected" : "",
+          span > 1 ? "bit-cell-span" : "",
         ].filter(Boolean).join(" ");
+        const bitRangeLabel = span > 1 ? `b${highBit}..b${lowBit}` : `b${highBit}`;
         const titleText = sigs.length > 0
-          ? `Byte ${byte} Bit ${bit} (pos ${bitPos}): ${sigs.join(" / ")}${isMsb ? " [MSB]" : ""}${isLsb ? " [LSB]" : ""}`
-          : `Byte ${byte} Bit ${bit} (pos ${bitPos}): unused`;
+          ? `Byte ${byte} ${bitRangeLabel} (${span}b): ${sigs.join(" / ")}${hasMsb ? " [MSB]" : ""}${hasLsb ? " [LSB]" : ""}`
+          : `Byte ${byte} Bit ${highBit} (pos ${bitPos}): unused`;
+        const colspanAttr = span > 1 ? `colspan="${span}"` : "";
 
-        colsHtml += `<td class="${cls}" ${styleAttr} data-byte="${byte}" data-bit="${bit}" data-sig="${esc(primary)}" title="${esc(titleText)}">
-          ${isMsb ? `<span class="bit-tag bit-tag-msb">M</span>` : ""}
-          ${isLsb ? `<span class="bit-tag bit-tag-lsb">L</span>` : ""}
+        colsHtml += `<td ${colspanAttr} class="${cls}" ${styleAttr} data-byte="${byte}" data-bit="${highBit}" data-sig="${esc(primary)}" title="${esc(titleText)}">
+          ${hasMsb ? `<span class="bit-tag bit-tag-msb">M</span>` : ""}
+          ${hasLsb ? `<span class="bit-tag bit-tag-lsb">L</span>` : ""}
           ${primary
-            ? `<span class="bit-cell-sig">${esc(shortSigLabel(primary))}</span>`
+            ? `<span class="bit-cell-sig">${esc(formatSpanLabel(primary, span, sigObj, compact))}</span>`
             : `<span class="bit-cell-idx">${bitPos}</span>`}
         </td>`;
+
+        bit -= span;
       }
       rowsHtml += `<tr>${colsHtml}</tr>`;
     }

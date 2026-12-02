@@ -3,18 +3,114 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fieldbench — CAN / CAN-FD / UDS / STL Bus Engineering Workbench</title>
-  <meta name="description" content="Replace the €15,000 dongle. Simulate, decode, and assert every CAN/CAN-FD/UDS bus frame in Browser WebAssembly and CI.">
+  <title>Fieldbench — CANoe Alternative, Online DBC/BLF/MF4 &amp; CI</title>
+  <meta name="description" content="Inspect DBC/ARXML &amp; BLF/MF4 traces free in browser WASM (zero upload) or headless Linux CI. Restbus, CAPL, UDS flashing &amp; STL assertions—from $490/yr.">
   <link rel="canonical" href="https://fieldbench.dev/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Fieldbench — Replace the €15,000 CANoe dongle">
-  <meta property="og:description" content="Cross-platform Rust + WebAssembly CAN/CAN-FD, DBC/ARXML, BLF/MF4, ISO 14229 UDS, Restbus/CAPL, and Signal Temporal Logic bus engineering platform.">
+  <meta property="og:site_name" content="Fieldbench">
+  <meta property="og:title" content="Fieldbench — Replace the $15,000 CAN Dongle">
+  <meta property="og:description" content="Drop .dbc/.arxml/.blf/.mf4 locally in browser WASM (zero upload) or run Restbus, CAPL, UDS flash &amp; STL in Linux CI. Free viewer; Pro $490/yr.">
   <meta property="og:url" content="https://fieldbench.dev/">
+  <meta property="og:image" content="https://fieldbench.dev/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Fieldbench browser WASM CAN/CAN-FD oscilloscope and 64-byte wire bit-occupancy matrix">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Fieldbench — Replace the $15,000 CAN Dongle">
+  <meta name="twitter:description" content="Inspect DBC/ARXML &amp; BLF/MF4 locally in browser WASM (zero upload) or gate bus regressions in Linux CI. Free viewer; Pro $490/yr.">
+  <meta name="twitter:image" content="https://fieldbench.dev/og-card.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230D1014'/%3E%3Crect x='2' y='2' width='28' height='28' rx='2' fill='none' stroke='%232A3441' stroke-width='2'/%3E%3Cpolyline points='4,20 9,20 12,10 16,23 20,12 23,18 28,18' fill='none' stroke='%23F59E0B' stroke-width='2.5' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./app.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Fieldbench",
+    "applicationCategory": "DeveloperApplication",
+    "applicationSubCategory": "CAN / CAN-FD Bus Engineering & HIL CI Workbench",
+    "operatingSystem": "Linux, macOS, Windows, Web (WebAssembly)",
+    "softwareVersion": "0.2.1",
+    "url": "https://fieldbench.dev/",
+    "downloadUrl": "https://github.com/Huckcity/fieldbench/releases/latest",
+    "image": "https://fieldbench.dev/og-card.png",
+    "description": "Cross-platform CAN/CAN-FD, DBC/ARXML, BLF/MF4, ISO 14229 UDS, Restbus/CAPL, and Signal Temporal Logic (STL) engineering workbench running locally in Browser WebAssembly and headless CI.",
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Community",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Pro Annual",
+        "price": "490",
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Pro Perpetual",
+        "price": "590",
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Team (5 Seats)",
+        "price": "1990",
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Site / Enterprise",
+        "price": "6900",
+        "priceCurrency": "USD"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Do my DBC, ARXML, BLF, or MF4 files get uploaded to a server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. The browser Workbench runs 100% locally inside your browser tab via WebAssembly. Your schemas, traces, UDS captures, and STL suites never leave your machine unless you explicitly sign in and upload them to a Team Trace Hub project."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do offline Pro, Team, or Site license keys phone home?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. All paid plans issue cryptographically signed offline Ed25519 keys (FB1-...) delivered immediately after Stripe Checkout. Both the browser Workbench and native CLI verify keys 100% locally with zero telemetry or internet access required — air-gapped lab safe."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which CAN hardware adapters are supported?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Fieldbench supports Linux SocketCAN (16B/72B CAN-FD kernel ABI), Lawicel SLCAN serial adapters, and CRC-16 UDP/TCP CAN network bridges across Community and paid tiers. Proprietary Windows vendor DLLs (Vector XL-API, PEAK PCAN-Basic) are not bundled and can be bridged via SLCAN or UDP/TCP-CAN."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does billing, invoicing, and the refund policy work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Checkout runs through Stripe with an automatic receipt and business invoice emailed immediately, plus a self-serve Stripe Billing Portal link to update details or cancel anytime. All paid purchases carry a 14-day full refund window."
+        }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <div class="app-shell">
@@ -26,8 +122,8 @@
             <span class="brand-dot" aria-hidden="true"></span>
             <span>FIELDBENCH</span>
           </button>
-          <span class="bus-stencil" id="bus-stencil">CH0 · CAN-FD 500k/2M · 120Ω TERM</span>
-          <div class="bus-metrics">
+          <span class="bus-stencil hide-mobile" id="bus-stencil">CH0 · CAN-FD 500k/2M · 120Ω TERM</span>
+          <div class="bus-metrics hide-mobile">
             <span class="bus-metric">FRAMES <strong id="strip-frames">0</strong></span>
             <span class="bus-metric">
               LOAD <strong id="strip-load">0.0%</strong>
@@ -38,10 +134,11 @@
         </div>
 
         <div class="bus-strip-right">
-          <button type="button" class="pill pill-btn" id="strip-stl-pill" title="Jump to STL Assertion Lab">STL INIT…</button>
-          <button type="button" class="pill pill-btn" id="strip-license-pill" title="License Status &amp; Activation">COMMUNITY</button>
-          <button type="button" class="btn btn-sm" id="strip-load-file-btn">Load DBC / Trace</button>
-          <button type="button" class="btn btn-sm btn-primary" id="strip-overview-btn">Overview &amp; Pricing</button>
+          <button type="button" class="pill pill-btn hide-mobile" id="strip-stl-pill" title="Jump to STL Assertion Lab">STL INIT…</button>
+          <button type="button" class="pill pill-btn hide-mobile" id="strip-license-pill" title="License Status &amp; Offline Activation">COMMUNITY</button>
+          <a class="btn btn-sm hide-mobile" id="strip-github-link" href="https://github.com/Huckcity/fieldbench/releases/latest" target="_blank" rel="noopener noreferrer">CLI &amp; GitHub ↗</a>
+          <button type="button" class="btn btn-sm" id="strip-load-file-btn" title="100% local in browser WASM — files never leave your machine">Load Local File</button>
+          <button type="button" class="btn btn-sm btn-primary" id="strip-buy-btn">Get Pro — $490/yr</button>
         </div>
       </div>
 
@@ -71,9 +168,325 @@
       </nav>
     </header>
 
-    <!-- Primary Workbench Viewport -->
+    <!-- Primary Workbench Viewport (Tab 1 Pre-Rendered for Instant LCP & Search Indexability) -->
     <main class="main-content" id="main-content">
-      <section id="view-overview" class="view-section" data-view="overview"></section>
+      <section id="view-overview" class="view-section" data-view="overview">
+        <!-- Hero + Live WASM Instrument Preview -->
+        <div class="hero-grid">
+          <div class="hero-copy-panel">
+            <div class="hero-copy-stack">
+              <div class="hero-kicker">
+                <span class="pill pill-pass">100% LOCAL · ZERO UPLOAD</span>
+                <span>BROWSER WASM + LINUX / MACOS / WINDOWS CLI</span>
+              </div>
+              <h1 class="hero-title">Replace the $15,000 CAN dongle. Decode, simulate, and gate bus regressions in CI.</h1>
+              <p class="hero-desc">
+                Inspect DBC/ARXML wire bit-matrices, plot binary BLF/MF4 traces, run deterministic Restbus, CAPL, and ISO 14229 UDS tests, and enforce quantitative STL specs locally — your files never leave your machine.
+              </p>
+              <div class="hero-actions">
+                <button type="button" class="btn btn-primary" id="ov-drop-file-btn">Drop a DBC / BLF / MF4</button>
+                <button type="button" class="btn btn-danger" id="ov-run-fault-demo">Trigger Fault Demo</button>
+                <button type="button" class="btn" id="ov-scroll-pricing">Pricing ($490+)</button>
+              </div>
+              <div class="install-strip mono">
+                <span class="install-chip"><code>pip install fieldbench-sdk</code></span>
+                <span class="install-chip"><code>npm i fieldbench-sdk</code></span>
+                <a href="https://github.com/Huckcity/fieldbench/releases/latest" target="_blank" rel="noopener noreferrer">Download CLI (Linux/macOS/Win) ↗</a>
+                <a href="./vs-vector-canoe/">CANoe Migration Guide →</a>
+              </div>
+            </div>
+
+            <div class="hero-wasm-bar" id="ov-wasm-status">
+              <span><span class="text-amber">●</span> INITIALIZING LOCAL WASM ENGINE (2.3 MiB · ZERO UPLOAD)…</span>
+              <span class="pill">BOOTING</span>
+            </div>
+          </div>
+
+          <!-- Live Real-Time WASM Instrument Bench Preview -->
+          <div class="hero-preview-panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                LIVE WASM BENCH PREVIEW
+                <span class="panel-subtitle" id="ov-preview-meta">EV-600 Sample Twin · Local Browser Engine</span>
+              </div>
+              <div class="toolbar">
+                <select id="ov-preview-msg-select" class="select" aria-label="Preview CAN Message" style="padding:3px 6px;font-size:11px;font-family:var(--font-mono);">
+                  <option value="256">0x100 VCU_DriveCmd (8B)</option>
+                </select>
+                <button type="button" class="btn btn-xs" id="ov-preview-normal">Normal</button>
+                <button type="button" class="btn btn-xs btn-danger" id="ov-preview-fault">Fault</button>
+                <button type="button" class="btn btn-xs btn-cyan" id="ov-preview-open-scope">Full Scope →</button>
+              </div>
+            </div>
+            <div class="preview-scope-wrap">
+              <canvas id="ov-preview-canvas" aria-label="Live EV-600 CAN Oscilloscope Preview"></canvas>
+            </div>
+            <div class="preview-matrix-wrap" id="ov-preview-matrix">
+              <div class="muted mono" style="padding:10px;">Loading interactive 64-byte CAN Bit-Occupancy Matrix in local WebAssembly…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Benchmarked & Independently Verified Strip -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              Benchmarked &amp; Independently Verified
+              <span class="panel-subtitle">
+                <a href="https://github.com/Huckcity/fieldbench/blob/main/docs/BENCHMARKS.md" target="_blank" rel="noopener noreferrer">Reproduce via ./bench/scoreboard on GitHub ↗</a>
+              </span>
+            </h2>
+            <a class="pill pill-pass" href="https://github.com/Huckcity/fieldbench/blob/main/docs/SCOREBOARD.md" target="_blank" rel="noopener noreferrer">825 TESTS PASS · APACHE-2.0 CORE ↗</a>
+          </div>
+          <div class="panel-body">
+            <div class="scoreboard-grid">
+              <div class="score-card">
+                <span class="score-label">Streaming Decode &amp; Sim</span>
+                <span class="score-value">10.4M frames/s</span>
+                <span class="score-detail">81.8M signals/s decode · 60 s multi-ECU CAN-FD simulation in 73 ms (821× real-time) · 25.7M f/s MF4 write</span>
+              </div>
+              <div class="score-card">
+                <span class="score-label">Binary Format Parity</span>
+                <span class="score-value">100% Oracle Match</span>
+                <span class="score-detail">7,859 DBC/KCD/SYM/ARXML checks vs cantools 45.3 + 967 BLF, MDF4 &amp; AUTOSAR E2E CRC checks vs python-can &amp; asammdf</span>
+              </div>
+              <div class="score-card">
+                <span class="score-label">STL Safety Assertions</span>
+                <span class="score-value">12 ms / 15 Rules</span>
+                <span class="score-detail">550 temporal formulas verified across 39,543 time points to 1e-10 tolerance vs independent O(N²) oracle</span>
+              </div>
+              <div class="score-card">
+                <span class="score-label">Adversarial Fuzzing</span>
+                <span class="score-value">240,000 Inputs · 0 Crashes</span>
+                <span class="score-detail">Zero panics across all 16 parsers (DBC, ARXML, BLF, MF4, UDS, CAPL, STL) + full ISO-TP flash &amp; NRC matrix</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Honest Bench & CI Comparison Matrix -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              Bench &amp; CI Comparison
+              <span class="panel-subtitle">Honest scope — Vector CANoe / PEAK PCAN-Explorer / SavvyCAN vs Fieldbench</span>
+            </h2>
+            <a class="btn btn-xs" href="./vs-vector-canoe/">Full CANoe Migration Comparison →</a>
+          </div>
+          <div class="panel-body-flush table-scroll">
+            <table class="data-table compare-table">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>Fieldbench</th>
+                  <th>Vector CANoe / CANalyzer</th>
+                  <th>PEAK PCAN-Explorer 7</th>
+                  <th>SavvyCAN</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Price / Licensing</strong></td>
+                  <td class="mono text-pass">$0 Community · $490/yr Pro ($590 perpetual) · $1,990/yr Team (5 seats) · Offline Ed25519 key</td>
+                  <td class="mono muted">$5,500–$38,000/seat/yr · USB hardware dongle locked</td>
+                  <td class="mono muted">$650–$1,790/seat + paid add-ins</td>
+                  <td class="mono muted">Free OSS</td>
+                </tr>
+                <tr>
+                  <td><strong>OS / Browser / Headless CI</strong></td>
+                  <td>Linux, macOS, Windows, Browser WASM (zero upload), native GitHub Actions CLI</td>
+                  <td class="muted">Windows-only; heavy VM/dongle CI licenses</td>
+                  <td class="muted">Windows-only desktop GUI</td>
+                  <td class="muted">Desktop Qt GUI; no CI assertion runner</td>
+                </tr>
+                <tr>
+                  <td><strong>Hardware Adapters</strong></td>
+                  <td>Linux SocketCAN (CAN/CAN-FD), Lawicel SLCAN, UDP/TCP-CAN bridge (included in Community &amp; Pro)*</td>
+                  <td class="muted">Vector VN/GL hardware + XL-API</td>
+                  <td class="muted">PEAK PCAN hardware only</td>
+                  <td class="muted">SocketCAN, GVRET, PEAK, Vector</td>
+                </tr>
+                <tr>
+                  <td><strong>Schemas &amp; Linting</strong></td>
+                  <td>DBC, KCD, SYM, ARXML 4.3, LDF, ODX/CDD · 15 lint rules + Tindell-Davis WCRT + CI schema diff</td>
+                  <td class="muted">Full AUTOSAR / FlexRay / CAN / LIN (CANdb++)</td>
+                  <td class="muted">SYM + DBC (via add-in)</td>
+                  <td class="muted">DBC basic decode</td>
+                </tr>
+                <tr>
+                  <td><strong>Binary Trace Logs</strong></td>
+                  <td>Native ASC, zlib BLF (CAN-FD 64B), ASAM MDF4 (##DT/##DZ), TRC, Candump, PCAPNG, CSV</td>
+                  <td class="muted">BLF, ASC, MDF4 (industry incumbent)</td>
+                  <td class="muted">TRC native; limited BLF/MF4</td>
+                  <td class="muted">ASC, Candump, GVRET, basic BLF</td>
+                </tr>
+                <tr>
+                  <td><strong>Restbus &amp; Scripting</strong></td>
+                  <td>ISO 11898-1 arbitration, AUTOSAR E2E P01–P11, 9 fault kinds, sandboxed FBS VM + CAPL transpiler*</td>
+                  <td class="muted">Native CAPL + Win32 DLLs + FlexRay/SOME-IP full stack</td>
+                  <td class="muted">VBScript macros</td>
+                  <td class="muted">Basic frame playback &amp; JS hooks</td>
+                </tr>
+                <tr>
+                  <td><strong>UDS ISO 14229 &amp; Flashing</strong></td>
+                  <td>Full client + Virtual ECU, S3/security lockout, multi-block ISO-TP flash + CRC-32, OBD-II, XCP DAQ</td>
+                  <td class="muted">Full ODX/CDD + vFlash (separate paid option)</td>
+                  <td class="muted">Requires separate PCAN-UDS SDK</td>
+                  <td class="muted">Basic UDS scanner</td>
+                </tr>
+                <tr>
+                  <td><strong>Temporal Assertions (CI)</strong></td>
+                  <td class="text-pass">Quantitative STL/MTL robustness margins + JUnit XML / SARIF 2.1 / HTML compliance reports</td>
+                  <td class="muted">vTESTstudio / TFS (separate paid license)</td>
+                  <td class="muted">None built-in</td>
+                  <td class="muted">None</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="panel-body" style="padding-top:8px;padding-bottom:8px;border-top:1px solid var(--border-hairline);">
+            <span class="mono muted" style="font-size:11.5px;">
+              *Honest boundaries: Proprietary Windows vendor DLLs (Vector XL-API, PEAK PCAN-Basic) are not bundled — bridge them via SLCAN or UDP/TCP-CAN. Vector Win32 <code>.dll</code> CAPL pragmas and FlexRay/MOST MDF4 blocks emit explicit line-numbered warnings.
+              <a href="https://github.com/Huckcity/fieldbench/blob/main/docs/MIGRATION_CANOE.md" target="_blank" rel="noopener noreferrer">Read full migration scope ↗</a>
+            </span>
+          </div>
+        </div>
+
+        <!-- Self-Serve Pricing Grid -->
+        <div class="panel" id="ov-pricing-section">
+          <div class="panel-header">
+            <h2 class="panel-title">Self-Serve Pricing <span class="panel-subtitle">No sales calls · Offline Ed25519 keys · Zero USB dongles</span></h2>
+            <button type="button" class="btn btn-sm" id="ov-activate-key-btn">Have an FB1-… Key? Activate Offline</button>
+          </div>
+          <div class="panel-body">
+            <div class="pricing-grid" id="ov-pricing-grid">
+              <div class="price-card">
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <div class="price-tier"><span>Community</span><span class="pill">FREE</span></div>
+                  <div>
+                    <div class="price-amount">$0</div>
+                    <div class="price-sub">Forever · Zero install · Zero upload</div>
+                  </div>
+                  <ul class="price-list">
+                    <li>Browser WASM evaluator, oscilloscope &amp; bit matrix</li>
+                    <li>CLI DBC/KCD/SYM/ARXML linter &amp; WCRT</li>
+                    <li>Trace viewer &amp; ASC/CSV/LOG export (up to 100k frames)</li>
+                    <li>Linux SocketCAN / SLCAN local bridge</li>
+                    <li>Apache-2.0 Rust crates &amp; Python/TS SDKs</li>
+                  </ul>
+                </div>
+                <button type="button" class="btn" data-launch-free="1">Use Community Free</button>
+              </div>
+
+              <div class="price-card featured">
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <div class="price-tier"><span>Pro</span><span class="pill pill-amber-solid">BENCH STANDARD</span></div>
+                  <div>
+                    <div class="price-amount">$490<span style="font-size:13px;font-weight:400;color:var(--ink-muted);">/seat/yr</span></div>
+                    <div class="price-sub">1 engineer seat · Offline Ed25519 key · $590 perpetual option</div>
+                  </div>
+                  <ul class="price-list">
+                    <li>Unlimited trace sizes + binary BLF/MF4/ARXML export</li>
+                    <li>Restbus &amp; fault-injection simulator</li>
+                    <li>Vector CAPL → FBS transpiler</li>
+                    <li>ISO 14229 UDS/OBD-II/XCP + firmware flashing</li>
+                    <li>Quantitative STL temporal assertion engine</li>
+                  </ul>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <a class="btn btn-primary" data-buy-link="pro" href="https://buy.stripe.com/fZueVeaJSc3L93X5PT9fW0P" target="_blank" rel="noopener noreferrer">Buy Pro ($490/yr)</a>
+                  <a class="btn btn-sm" data-buy-link="pro_perpetual" href="https://buy.stripe.com/6oUfZi19i4Bj6VPceh9fW0Q" target="_blank" rel="noopener noreferrer">Buy Perpetual Offline Key ($590)</a>
+                </div>
+              </div>
+
+              <div class="price-card">
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <div class="price-tier"><span>Team</span><span class="pill pill-cyan">5 SEATS</span></div>
+                  <div>
+                    <div class="price-amount">$1,990<span style="font-size:13px;font-weight:400;color:var(--ink-muted);">/yr</span></div>
+                    <div class="price-sub">$398/seat/yr · Offline keys + CI + Hub</div>
+                  </div>
+                  <ul class="price-list">
+                    <li>Everything in Pro for 5 engineers</li>
+                    <li>Headless Linux/macOS/Windows CI runners</li>
+                    <li>JUnit XML, SARIF 2.1 &amp; HTML compliance reports</li>
+                    <li>Hosted Team Trace Hub + shareable permalinks</li>
+                    <li>Automated trace regression diffing</li>
+                  </ul>
+                </div>
+                <a class="btn" data-buy-link="team" href="https://buy.stripe.com/4gMfZi05e7Nv7ZTgux9fW0R" target="_blank" rel="noopener noreferrer">Buy Team ($1,990/yr)</a>
+              </div>
+
+              <div class="price-card">
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <div class="price-tier"><span>Site / Enterprise</span><span class="pill pill-violet">UNLIMITED</span></div>
+                  <div>
+                    <div class="price-amount">$6,900<span style="font-size:13px;font-weight:400;color:var(--ink-muted);">/yr</span></div>
+                    <div class="price-sub">Unlimited engineer &amp; CI seats · One org</div>
+                  </div>
+                  <ul class="price-list">
+                    <li>Unlimited engineer &amp; CI runner seats</li>
+                    <li>Self-hosted Team Trace Hub binary</li>
+                    <li>Fleet HIL SocketCAN / hardware bridge runners</li>
+                    <li>Custom AUTOSAR E2E &amp; protocol plugins</li>
+                  </ul>
+                </div>
+                <a class="btn" data-buy-link="site" href="https://buy.stripe.com/6oU6oI8BKffX6VPdil9fW0S" target="_blank" rel="noopener noreferrer">Buy Site ($6,900/yr)</a>
+              </div>
+            </div>
+
+            <!-- Pre-Buy Objection & Procurement Reassurance Strip -->
+            <div class="trust-bar">
+              <div class="trust-item">
+                <strong>Test your real files first — zero upload</strong>
+                <span>Drop your own DBC, ARXML, BLF, or MF4 locally in this tab before buying. 14-day full refund if it does not work on your captures (<a href="./refunds/">Refund Policy</a>).</span>
+              </div>
+              <div class="trust-item">
+                <strong>Instant offline Ed25519 key (air-gap safe)</strong>
+                <span>Delivered immediately after Stripe Checkout with 1-click browser &amp; CLI activation. Keys verify cryptographically offline with zero phone-home telemetry.</span>
+              </div>
+              <div class="trust-item">
+                <strong>Automatic Stripe receipt &amp; invoice</strong>
+                <span>Business invoice emailed on purchase, plus a <a href="https://billing.stripe.com/p/login/3cI3cwcS0c3Lbc5ceh9fW00" target="_blank" rel="noopener noreferrer">self-serve Billing Portal</a> to manage receipts or cancel anytime.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Engineering Guides & Frequently Asked Questions -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Engineering Guides &amp; Procurement FAQ</h2>
+            <div class="toolbar">
+              <a class="btn btn-xs" href="./dbc-viewer/">Online DBC Viewer</a>
+              <a class="btn btn-xs" href="./blf-mf4-viewer/">BLF &amp; MF4 Viewer</a>
+              <a class="btn btn-xs" href="./can-ci-stl/">CI &amp; STL Guide</a>
+              <a class="btn btn-xs" href="./vs-vector-canoe/">vs Vector CANoe</a>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="faq-grid">
+              <div class="faq-item">
+                <h3>Do my NDA DBC, ARXML, BLF, or MF4 files stay local?</h3>
+                <p>Yes. Every browser parser, oscilloscope renderer, Restbus twin, UDS simulator, and STL evaluator runs 100% locally in WebAssembly inside your browser tab — zero network upload. Check your browser DevTools Network tab while dropping a file.</p>
+              </div>
+              <div class="faq-item">
+                <h3>How do annual vs perpetual offline keys work?</h3>
+                <p>Both Pro Annual ($490/yr) and Pro Perpetual ($590 one-time) issue an offline Ed25519 <code>FB1-…</code> key immediately after Stripe Checkout. Annual renews yearly (cancel anytime in the Stripe portal); Perpetual never expires on the installed binary.</p>
+              </div>
+              <div class="faq-item">
+                <h3>Can I run Fieldbench in GitHub Actions or GitLab CI?</h3>
+                <p>Yes. Download the single static Linux/macOS/Windows binary from <a href="https://github.com/Huckcity/fieldbench/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a>, pass <code>FIELDBENCH_LICENSE_KEY</code> via CI secret, and run <code>fieldbench schema lint</code> or <code>fieldbench assert run --junit --sarif</code> with exit codes 0 (PASS) / 2 (FAIL).</p>
+              </div>
+              <div class="faq-item">
+                <h3>Which hardware adapters work out of the box?</h3>
+                <p>Native Linux SocketCAN (Classic CAN &amp; 64B CAN-FD), Lawicel SLCAN serial adapters, and CRC-16 UDP/TCP CAN bridges are built in across Community and paid tiers. Windows Vector XL-API and PEAK PCAN-Basic DLLs are not bundled and can be bridged via SLCAN or UDP/TCP-CAN.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="view-trace" class="view-section" data-view="trace" hidden></section>
       <section id="view-schema" class="view-section" data-view="schema" hidden></section>
       <section id="view-sim" class="view-section" data-view="sim" hidden></section>
@@ -85,7 +498,12 @@
     <!-- Clean Instrument Footer (No entity block — entity block lives on /terms & /privacy) -->
     <footer class="app-footer">
       <div class="footer-links">
-        <span>FIELDBENCH <span id="footer-version">v0.2.0</span></span>
+        <span>FIELDBENCH <span id="footer-version">v0.2.1</span></span>
+        <a href="./vs-vector-canoe/">vs CANoe</a>
+        <a href="./dbc-viewer/">DBC Viewer</a>
+        <a href="./blf-mf4-viewer/">BLF/MF4 Viewer</a>
+        <a href="./can-ci-stl/">CI &amp; STL</a>
+        <a href="https://github.com/Huckcity/fieldbench" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="./terms/">Terms</a>
         <a href="./privacy/">Privacy</a>
         <a href="./refunds/">Refunds</a>
@@ -100,25 +518,36 @@
 
   <!-- Drag & Drop Overlay -->
   <div id="drop-overlay" class="drop-overlay" hidden>
-    <div class="pill pill-amber-solid">DROP FILE TO LOAD INTO WASM ENGINE</div>
+    <div class="pill pill-amber-solid">DROP FILE TO LOAD LOCALLY IN WASM (ZERO UPLOAD)</div>
     <div class="mono">Schemas: .dbc .kcd .sym .arxml .ldf .odx &nbsp;|&nbsp; Traces: .asc .blf .mf4 .trc .log .pcapng .csv .jsonl</div>
   </div>
 
-  <!-- Offline License Activation Modal -->
+  <!-- Offline License Activation & Upgrade Modal -->
   <div id="license-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="license-modal-title">
     <div class="modal-card">
       <div class="panel-header">
-        <h2 class="panel-title" id="license-modal-title">Offline Ed25519 License Activation</h2>
+        <h2 class="panel-title" id="license-modal-title">Unlock Pro / Team or Activate Offline Key</h2>
         <button type="button" class="btn btn-xs" id="license-modal-close">Esc · Close</button>
       </div>
       <div class="panel-body">
-        <p class="muted" style="margin-top:0;">
-          Paste an offline signed <code>FB1-…</code> key to verify locally in WebAssembly (zero phone-home).
-          For self-serve checkout, configure Stripe payment links on <code>fb-hub</code> or contact
-          <a href="mailto:support@fieldbench.dev">support@fieldbench.dev</a>.
+        <div id="modal-upgrade-reason" class="upgrade-banner" hidden></div>
+
+        <div class="modal-buy-box">
+          <div class="mono muted" style="font-size:11.5px;margin-bottom:8px;">
+            Instant offline Ed25519 key via Stripe Checkout · Business invoice emailed · 14-day full refund (<a href="./refunds/">Refund Policy</a>)
+          </div>
+          <div class="toolbar">
+            <a class="btn btn-sm btn-primary" data-buy-link="pro" href="https://buy.stripe.com/fZueVeaJSc3L93X5PT9fW0P" target="_blank" rel="noopener noreferrer">Buy Pro — $490/yr</a>
+            <a class="btn btn-sm" data-buy-link="pro_perpetual" href="https://buy.stripe.com/6oUfZi19i4Bj6VPceh9fW0Q" target="_blank" rel="noopener noreferrer">Perpetual — $590</a>
+            <a class="btn btn-sm btn-cyan" data-buy-link="team" href="https://buy.stripe.com/4gMfZi05e7Nv7ZTgux9fW0R" target="_blank" rel="noopener noreferrer">Buy Team (5 Seats) — $1,990/yr</a>
+          </div>
+        </div>
+
+        <p class="muted" style="margin:12px 0 8px;">
+          Already purchased? Paste your offline signed <code>FB1-…</code> key below to verify locally in WebAssembly (zero phone-home). Questions? Email <a href="mailto:support@fieldbench.dev">support@fieldbench.dev</a>.
         </p>
         <div class="control-row" style="margin-bottom:10px;">
-          <label class="control-label" for="modal-license-input"><span>LICENSE KEY</span><span id="modal-license-tier"></span></label>
+          <label class="control-label" for="modal-license-input"><span>OFFLINE LICENSE KEY (FB1-…)</span><span id="modal-license-tier"></span></label>
           <textarea id="modal-license-input" class="textarea" rows="3" placeholder="FB1-eyJrZXlfaWQiOi..."></textarea>
         </div>
         <div id="modal-license-feedback" class="mono muted" style="font-size:12px;margin-bottom:10px;"></div>
@@ -130,7 +559,7 @@
     </div>
   </div>
 
-  <!-- Toast Rail -->
+  <!-- Toast Rail (Top-Center, Dismissible) -->
   <div id="toast-rail" class="toast-rail" aria-live="polite"></div>
 
   <script type="module" src="./js/app.js"></script>

@@ -103,7 +103,13 @@ export function emit(event, payload) {
   }
 }
 
-export function notify(message, kind = "info", durationMs = 3200) {
+export function hasFeature(featureKey) {
+  const lic = state.licenseStatus;
+  if (!lic || !lic.valid || !Array.isArray(lic.features)) return false;
+  return lic.features.includes(featureKey);
+}
+
+export function notify(message, kind = "info", durationMs = 3600) {
   const rail = document.getElementById("toast-rail");
   if (!rail) return;
   while (rail.children.length >= 2) {
@@ -111,8 +117,22 @@ export function notify(message, kind = "info", durationMs = 3200) {
   }
   const el = document.createElement("div");
   el.className = `toast ${kind === "ok" ? "toast-ok" : kind === "warn" ? "toast-warn" : kind === "err" ? "toast-err" : ""}`;
-  el.textContent = message;
-  el.title = "Click to dismiss";
+  el.setAttribute("role", "status");
+
+  const text = document.createElement("span");
+  text.textContent = message;
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "toast-close";
+  closeBtn.textContent = "×";
+  closeBtn.setAttribute("aria-label", "Dismiss notification");
+  closeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    el.remove();
+  });
+
+  el.appendChild(text);
+  el.appendChild(closeBtn);
   el.addEventListener("click", () => el.remove());
   rail.appendChild(el);
   setTimeout(() => {

@@ -10,6 +10,7 @@ import { OscilloscopeController } from "./oscilloscope.js";
 import {
   ensureValidSelectedSignals,
   getActiveViolations,
+  hasFeature,
   notify,
   on,
   state,
@@ -24,12 +25,12 @@ import {
 } from "./wasm_bridge.js";
 
 const EXPORT_FORMATS = [
-  { id: "asc", label: "ASC", ext: "asc", mime: "text/plain" },
-  { id: "blf", label: "BLF", ext: "blf", mime: "application/octet-stream" },
-  { id: "mf4", label: "MF4", ext: "mf4", mime: "application/octet-stream" },
-  { id: "csv-decoded", label: "CSV", ext: "csv", mime: "text/csv" },
-  { id: "pcapng", label: "PCAPNG", ext: "pcapng", mime: "application/octet-stream" },
-  { id: "candump", label: "LOG", ext: "log", mime: "text/plain" },
+  { id: "asc", label: "ASC", ext: "asc", mime: "text/plain", pro: false },
+  { id: "csv-decoded", label: "CSV", ext: "csv", mime: "text/csv", pro: false },
+  { id: "candump", label: "LOG", ext: "log", mime: "text/plain", pro: false },
+  { id: "pcapng", label: "PCAPNG", ext: "pcapng", mime: "application/octet-stream", pro: false },
+  { id: "blf", label: "BLF", ext: "blf", mime: "application/octet-stream", pro: true },
+  { id: "mf4", label: "MF4", ext: "mf4", mime: "application/octet-stream", pro: true },
 ];
 
 export function initTraceView(root, actions) {
@@ -73,10 +74,15 @@ export function initTraceView(root, actions) {
             <span class="panel-subtitle" id="trace-count-label">0 frames</span>
           </div>
           <div class="toolbar">
-            <button type="button" class="btn btn-xs btn-primary" id="trace-import-btn">Import Log</button>
-            ${EXPORT_FORMATS.map(
-              (f) => `<button type="button" class="btn btn-xs" data-export-trace="${f.id}">Export ${f.label}</button>`
-            ).join("")}
+            <button type="button" class="btn btn-xs btn-primary" id="trace-import-btn" title="100% local in WASM — files never leave your browser">Import Local Log</button>
+            <div class="export-group">
+              <select id="trace-export-format" class="select mono" aria-label="Export trace format" style="padding:2px 6px;font-size:11px;">
+                ${EXPORT_FORMATS.map(
+                  (f) => `<option value="${f.id}">${f.label}${f.pro ? " (Pro)" : " (Free)"}</option>`
+                ).join("")}
+              </select>
+              <button type="button" class="btn btn-xs" id="trace-export-btn">Export</button>
+            </div>
           </div>
         </div>
 
@@ -212,9 +218,13 @@ export function initTraceView(root, actions) {
             const color = SCOPE_COLORS[idx % SCOPE_COLORS.length];
             const entry = state.signalCatalog.find((c) => c.path === path);
             const unit = entry?.unit ? ` [${entry.unit}]` : "";
+            const hasMinMax = entry && Number.isFinite(entry.min) && Number.isFinite(entry.max);
+            const rangeStr = hasMinMax
+              ? ` <span class="muted">${fmtNum(entry.min, 1)}..${fmtNum(entry.max, 1)}</span>`
+              : "";
             return `<span class="sig-chip">
               <span class="sig-swatch" style="background:${color};"></span>
-              <span>CH${idx + 1} ${esc(path)}${esc(unit)}</span>
+              <span>CH${idx + 1} ${esc(path)}${esc(unit)}${rangeStr}</span>
               <button type="button" class="sig-remove" data-remove-sig="${esc(path)}" title="Remove signal" aria-label="Remove ${esc(path)}">×</button>
             </span>`;
           })
@@ -349,8 +359,14 @@ export function initTraceView(root, actions) {
             row.error_frame ? "ERR" : "",
           ].filter(Boolean).join(" ") || "STD";
 
+          const allDecodedText = (row.signals || [])
+            .map((s) => {
+              const valStr = s.enum_label ? `${s.enum_label} (${s.raw})` : fmtNum(s.physical, 2);
+              return `${s.name}=${valStr}${s.unit || ""}`;
+            })
+            .join(" · ");
           const decoded = (row.signals || [])
-            .slice(0, 5)
+            .slice(0, 3)
             .map((s) => {
               const valStr = s.enum_label ? `${s.enum_label} (${s.raw})` : fmtNum(s.physical, 2);
               return `<span>${esc(s.name)}=<b>${esc(valStr)}</b>${s.unit ? esc(s.unit) : ""}</span>`;
@@ -378,7 +394,7 @@ export function initTraceView(root, actions) {
             <td class="mono">${esc(row.message_name || "Unknown")}</td>
             <td class="mono">${row.len}</td>
             <td class="hex-bytes">${esc(row.data_hex)}</td>
-            <td><div class="decoded-inline">${decoded || `<span class="muted">raw</span>`}</div></td>
+            <td><div class="decoded-inline" title="${esc(allDecodedText)}">${decoded || `<span class="muted">raw</span>`}</div></td>
             <td>${e2eCell}</td>
           </tr>`;
         })
@@ -462,19 +478,25 @@ export function initTraceView(root, actions) {
     actions.triggerFilePicker();
   });
 
-  root.querySelectorAll("button[data-export-trace]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const fmtId = btn.dataset.exportTrace;
-      const meta = EXPORT_FORMATS.find((f) => f.id === fmtId);
-      try {
-        const bytes = state.engine.exportTraceBytes(fmtId);
-        const name = `fieldbench_${state.activeScenario || "trace"}.${meta?.ext || fmtId}`;
-        downloadBytes(name, bytes, meta?.mime || "application/octet-stream");
-        notify(`Exported ${name} (${fmtInt(bytes.length)} bytes).`, "ok");
-      } catch (err) {
-        notify(`Export failed: ${err}`, "err");
-      }
-    });
+  const exportSelect = root.querySelector("#trace-export-format");
+  root.querySelector("#trace-export-btn").addEventListener("click", () => {
+    const fmtId = exportSelect.value;
+    const meta = EXPORT_FORMATS.find((f) => f.id === fmtId);
+    if (meta?.pro && !hasFeature("mf4_blf_export")) {
+      actions.openLicenseModal(
+        "pro",
+        `Binary ${meta.label} export & unlimited >100k-frame traces unlock with Pro ($490/yr or $590 perpetual). ASC, CSV, PCAPNG, and Candump LOG exports are free.`
+      );
+      return;
+    }
+    try {
+      const bytes = state.engine.exportTraceBytes(fmtId);
+      const name = `fieldbench_${state.activeScenario || "trace"}.${meta?.ext || fmtId}`;
+      downloadBytes(name, bytes, meta?.mime || "application/octet-stream");
+      notify(`Exported ${name} (${fmtInt(bytes.length)} bytes).`, "ok");
+    } catch (err) {
+      notify(`Export failed: ${err}`, "err");
+    }
   });
 
   const applyFilter = () => {

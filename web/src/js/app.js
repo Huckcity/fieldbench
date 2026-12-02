@@ -34,6 +34,7 @@ function updateBusStrip() {
   const errEl = document.getElementById("strip-errors");
   const stlPill = document.getElementById("strip-stl-pill");
   const licPill = document.getElementById("strip-license-pill");
+  const buyBtn = document.getElementById("strip-buy-btn");
   const stencil = document.getElementById("bus-stencil");
 
   const db = state.dbSummary;
@@ -63,19 +64,21 @@ function updateBusStrip() {
     stlPill.textContent = isFail
       ? `${rep.passed}/${total} STL FAIL (${rep.failed})`
       : `${rep.passed}/${total} STL PASS`;
-    stlPill.className = `pill pill-btn ${isFail ? "pill-fail" : "pill-pass"}`;
+    stlPill.className = `pill pill-btn hide-mobile ${isFail ? "pill-fail" : "pill-pass"}`;
   } else {
     stlPill.textContent = "STL READY";
-    stlPill.className = "pill pill-btn";
+    stlPill.className = "pill pill-btn hide-mobile";
   }
 
   const lic = state.licenseStatus;
   if (lic?.valid) {
     licPill.textContent = String(lic.tier || "pro").toUpperCase();
-    licPill.className = "pill pill-btn pill-pass";
+    licPill.className = "pill pill-btn hide-mobile pill-pass";
+    if (buyBtn) buyBtn.hidden = true;
   } else {
     licPill.textContent = "COMMUNITY";
-    licPill.className = "pill pill-btn";
+    licPill.className = "pill pill-btn hide-mobile";
+    if (buyBtn) buyBtn.hidden = false;
   }
 }
 
@@ -136,6 +139,15 @@ async function handleFileUpload(file) {
     if (TRACE_EXTS.has(ext)) {
       const buf = new Uint8Array(await file.arrayBuffer());
       const res = state.engine.loadTraceBytes(file.name, buf);
+      const frameCount = Number(res.trace_summary?.frame_count || 0);
+      const hasUnlimited = Boolean(state.licenseStatus?.valid && state.licenseStatus?.features?.includes("unlimited_trace"));
+      if (frameCount > 100_000 && !hasUnlimited) {
+        notify(
+          `Loaded ${file.name} (${fmtInt(frameCount)} frames). Commercial CLI & >100k frame traces require Pro ($490/yr).`,
+          "warn",
+          5200
+        );
+      }
       state.traceSummary = res.trace_summary;
       state.signalCatalog = res.signal_catalog || [];
       state.scopeRange = { startNs: 0, endNs: 0 };
@@ -147,7 +159,7 @@ async function handleFileUpload(file) {
       emit("data-updated");
       updateBusStrip();
       setActiveTab("trace");
-      notify(`Loaded trace ${file.name} (${fmtInt(res.trace_summary.frame_count)} frames, ${res.trace_summary.source_format}).`, "ok");
+      notify(`Loaded ${file.name} locally in WASM (${fmtInt(frameCount)} frames, ${res.trace_summary.source_format} — zero upload).`, "ok");
       return;
     }
 
@@ -184,11 +196,21 @@ async function boot() {
   const modalInput = document.getElementById("modal-license-input");
   const modalFeedback = document.getElementById("modal-license-feedback");
   const modalTier = document.getElementById("modal-license-tier");
+  const modalReason = document.getElementById("modal-upgrade-reason");
   const fileInput = document.getElementById("universal-file-input");
   const dropOverlay = document.getElementById("drop-overlay");
 
-  function openLicenseModal(tierHint = "") {
+  function openLicenseModal(tierHint = "", reason = "") {
     modalTier.textContent = tierHint ? `Target tier: ${tierHint.toUpperCase()}` : "";
+    if (modalReason) {
+      if (reason) {
+        modalReason.textContent = reason;
+        modalReason.hidden = false;
+      } else {
+        modalReason.textContent = "";
+        modalReason.hidden = true;
+      }
+    }
     modalFeedback.textContent = "";
     modal.hidden = false;
     modalInput.focus();
@@ -262,20 +284,46 @@ async function boot() {
   try {
     state.engine = await FieldbenchEngine.create();
     state.version = state.engine.version();
-    document.getElementById("footer-version").textContent = `v${state.version}`;
+    const fv = document.getElementById("footer-version");
+    if (fv) fv.textContent = `v${state.version}`;
   } catch (err) {
-    const ov = document.getElementById("view-overview");
-    ov.innerHTML = `<div class="panel"><div class="panel-header"><h1 class="panel-title text-fail">WASM Engine Initialization Error</h1></div><div class="panel-body mono">${String(err)}</div></div>`;
+    const statusEl = document.getElementById("ov-wasm-status");
+    if (statusEl) {
+      statusEl.innerHTML = `<span class="text-fail">● WASM ENGINE ERROR: ${String(err)}</span>`;
+    }
     console.error("Failed to initialize Fieldbench WASM:", err);
     return;
   }
 
-  // Restore saved license key & Hub token
-  const savedKey = localStorage.getItem(LICENSE_STORAGE_KEY);
-  if (savedKey) {
-    applyLicenseKey(savedKey, false);
-  } else {
-    state.licenseStatus = state.engine.licenseStatus();
+  // Restore saved license key (or 1-click #activate=FB1-... hash from /claim) & Hub token
+  let activatedFromHash = false;
+  const hashStr = window.location.hash || "";
+  if (hashStr.startsWith("#activate=")) {
+    const rawKey = decodeURIComponent(hashStr.slice("#activate=".length)).trim();
+    try {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    } catch {
+      // ignore history errors in restricted frames
+    }
+    if (rawKey) {
+      const res = applyLicenseKey(rawKey, true);
+      activatedFromHash = true;
+      notify(
+        res.valid
+          ? `Activated ${res.tier_display} offline license key in this browser.`
+          : `License key from /claim was invalid: ${res.reason}`,
+        res.valid ? "ok" : "err",
+        5500
+      );
+    }
+  }
+  if (!activatedFromHash) {
+    const savedKey = localStorage.getItem(LICENSE_STORAGE_KEY);
+    if (savedKey) {
+      applyLicenseKey(savedKey, false);
+    } else {
+      state.licenseStatus = state.engine.licenseStatus();
+    }
   }
   state.hubToken = localStorage.getItem(HUB_TOKEN_STORAGE_KEY) || "";
 
@@ -304,12 +352,26 @@ async function boot() {
   updateBusStrip();
   emit("data-updated");
 
+  // Support deep linking from SEO/guide pages (`?tab=schema|trace|sim|diag|stl|license`)
+  // and post-purchase `/#activate=...` landing directly on License tab.
+  const urlTab = new URLSearchParams(window.location.search).get("tab");
+  if (activatedFromHash) {
+    setActiveTab("license");
+  } else if (urlTab) {
+    setActiveTab(urlTab);
+  }
+
   // Wire top strip & navigation buttons
-  document.getElementById("brand-home-btn").addEventListener("click", () => setActiveTab("overview"));
-  document.getElementById("strip-overview-btn").addEventListener("click", () => setActiveTab("overview"));
-  document.getElementById("strip-stl-pill").addEventListener("click", () => setActiveTab("stl"));
-  document.getElementById("strip-license-pill").addEventListener("click", () => openLicenseModal());
-  document.getElementById("strip-load-file-btn").addEventListener("click", () => actions.triggerFilePicker());
+  document.getElementById("brand-home-btn")?.addEventListener("click", () => setActiveTab("overview"));
+  document.getElementById("strip-buy-btn")?.addEventListener("click", () => {
+    setActiveTab("overview");
+    requestAnimationFrame(() => {
+      document.getElementById("ov-pricing-section")?.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+  document.getElementById("strip-stl-pill")?.addEventListener("click", () => setActiveTab("stl"));
+  document.getElementById("strip-license-pill")?.addEventListener("click", () => openLicenseModal());
+  document.getElementById("strip-load-file-btn")?.addEventListener("click", () => actions.triggerFilePicker());
 
   document.querySelectorAll(".nav-tab[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));

@@ -1,12 +1,15 @@
 # Fieldbench
 
-**Replace the €15,000 dongle. Simulate, decode, diagnose, and assert every bus frame in CI — and in your browser.**
+**Replace the $15,000 CAN dongle. Decode, simulate, diagnose, and gate bus regressions in CI — and locally in your browser.**
 
 Fieldbench is a cross-platform (Linux, macOS, Windows, WebAssembly), Git-native, CI-native vehicle, robotics, and industrial bus engineering platform built on a unified Rust Intermediate Representation (`fb-core`). It challenges dongle-locked, Windows-only incumbents (**Vector CANoe / CANalyzer**, **Intrepid Vehicle Spy**, **PEAK PCAN-Explorer**) with seven formally verified engines sharing one data model.
 
-- **Live Product & Zero-Install Browser Workbench (WASM):** [https://fieldbench.dev/](https://fieldbench.dev/) (mirror: [GitHub Pages](https://huckcity.github.io/fieldbench/))
-- **Packages:** `pip install fieldbench-sdk` · `npm install fieldbench-sdk` · Rust crates `fb-core`, `fb-schema`, `fb-codec`, `fb-diag`, `fb-sim`, `fb-assert`
+- **Live Browser Workbench (100% local WASM — zero upload):** [https://fieldbench.dev/](https://fieldbench.dev/)
+- **Guides & Tools:** [vs Vector CANoe](https://fieldbench.dev/vs-vector-canoe/) · [Online DBC Viewer](https://fieldbench.dev/dbc-viewer/) · [BLF & MF4 Viewer](https://fieldbench.dev/blf-mf4-viewer/) · [CI & STL Guide](https://fieldbench.dev/can-ci-stl/)
+- **Packages & Releases:** [CLI Binaries (Linux/macOS/Windows)](https://github.com/Huckcity/fieldbench/releases/latest) · `pip install fieldbench-sdk` · `npm install fieldbench-sdk` · Rust crates `fb-core`, `fb-schema`, `fb-codec`, `fb-diag`, `fb-sim`, `fb-assert`
 - **Documentation:** [Reference Manual](docs/MANUAL.md) · [Vector CANoe Migration Guide](docs/MIGRATION_CANOE.md) · [Reproducible Benchmarks](docs/BENCHMARKS.md) · [Security Architecture](docs/SECURITY.md)
+
+![Fieldbench Trace & Oscilloscope Workbench with STL Violation Bands and Merged CAN-FD Bit-Occupancy Matrix](docs/assets/workbench-preview.png)
 
 ---
 

@@ -35,7 +35,7 @@ Every view shares a continuous **Instrument Bus Strip** (`CH0 · CAN-FD 500k/2M 
 
 | Context | Say (Fieldbench) | Never say |
 |---|---|---|
-| Hero headline | **Replace the €15,000 dongle. Simulate, decode, and assert every bus frame in CI.** | *Supercharge your modern automotive workflow with next-gen AI analytics.* |
+| Hero headline | **Replace the $15,000 CAN dongle. Decode, simulate, and gate bus regressions in CI.** | *Supercharge your modern automotive workflow with next-gen AI analytics.* |
 | Empty trace state | **No frames captured. Load an ASC, BLF, MF4, or Candump log, or start the EV-600 virtual bus.** | *Oops! Nothing here yet! Get started by uploading your first file!* |
 | STL assertion pass | **PASS · margin +8.42 °C · 0 violations across 60.000 s (18,420 frames)** | *Awesome! Everything looks great!* |
 | STL assertion fail | **FAIL · margin -14.2 ms at t=12.418 s · BrakeLight lagged BrakePedal > 0.2** | *Uh oh, something went wrong with your check.* |

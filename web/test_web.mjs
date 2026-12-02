@@ -73,6 +73,7 @@ const MIME_TYPES = {
   ".wasm": "application/wasm",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".png": "image/png",
   ".d.ts": "text/plain; charset=utf-8",
 };
 
@@ -129,6 +130,7 @@ async function main() {
   const expectedDist = [
     "index.html",
     "app.css",
+    "og-card.png",
     "js/app.js",
     "js/wasm_bridge.js",
     "js/state.js",
@@ -143,6 +145,10 @@ async function main() {
     "js/view_license.js",
     "pkg/fb_wasm.js",
     "pkg/fb_wasm_bg.wasm",
+    "vs-vector-canoe/index.html",
+    "dbc-viewer/index.html",
+    "blf-mf4-viewer/index.html",
+    "can-ci-stl/index.html",
     "terms/index.html",
     "privacy/index.html",
     "refunds/index.html",
@@ -201,9 +207,15 @@ async function main() {
     check(`contrast ${fg} (${a}) on ${bg} (${b}) >= ${minRatio}:1`, r >= minRatio, `${r.toFixed(2)}:1`);
   }
 
-  // 4. CSP & inline handler audit on HTML files
+  // 4. CSP & inline handler audit on HTML files (allows non-executable JSON-LD blocks only)
+  check("app.css has ZERO max-width ch measure caps", !/max-width\s*:\s*[0-9.]+ch\b/i.test(css));
+
   const htmlFiles = [
     path.join(SRC_DIR, "index.html"),
+    path.join(SRC_DIR, "vs-vector-canoe", "index.html"),
+    path.join(SRC_DIR, "dbc-viewer", "index.html"),
+    path.join(SRC_DIR, "blf-mf4-viewer", "index.html"),
+    path.join(SRC_DIR, "can-ci-stl", "index.html"),
     path.join(SRC_DIR, "terms", "index.html"),
     path.join(SRC_DIR, "privacy", "index.html"),
     path.join(SRC_DIR, "refunds", "index.html"),
@@ -211,15 +223,23 @@ async function main() {
   for (const hf of htmlFiles) {
     const body = fs.readFileSync(hf, "utf8");
     const hasInlineEvent = /\son[a-z]+\s*=/i.test(body);
-    const hasInlineScript = /<script(?![^>]*\bsrc=)/i.test(body);
-    check(`CSP clean (no inline handlers/scripts) ${path.relative(SRC_DIR, hf)}`, !hasInlineEvent && !hasInlineScript);
+    const hasExecutableInlineScript = /<script(?![^>]*\bsrc=)(?![^>]*type=["']application\/ld\+json["'])/i.test(body);
+    check(`CSP clean (no inline handlers/scripts) ${path.relative(SRC_DIR, hf)}`, !hasInlineEvent && !hasExecutableInlineScript);
   }
 
-  // 5. Legal entity posture check (entity in terms/privacy, NOT in main app footer)
+  // 5. Legal entity posture & pre-rendered SEO checks
   const indexHtml = fs.readFileSync(path.join(SRC_DIR, "index.html"), "utf8");
   const termsHtml = fs.readFileSync(path.join(SRC_DIR, "terms", "index.html"), "utf8");
   const privacyHtml = fs.readFileSync(path.join(SRC_DIR, "privacy", "index.html"), "utf8");
   check("Main index.html footer does NOT contain entity block", !indexHtml.includes("NI744090") && !indexHtml.includes("ALGD LTD"));
+  check("Main index.html pre-renders H1, OG image, JSON-LD, and zero stale dev copy",
+    indexHtml.includes("<h1 ") &&
+    indexHtml.includes('property="og:image"') &&
+    indexHtml.includes('name="twitter:card"') &&
+    indexHtml.includes('"@type": "SoftwareApplication"') &&
+    indexHtml.includes('"@type": "FAQPage"') &&
+    !indexHtml.includes("configure Stripe payment links") &&
+    !indexHtml.includes("VAT"));
   check("terms/index.html contains ALGD LTD + NI744090 + Northern Ireland",
     termsHtml.includes("ALGD LTD") && termsHtml.includes("NI744090") && termsHtml.includes("Northern Ireland"));
   check("privacy/index.html contains ALGD LTD + support@fieldbench.dev",
@@ -231,9 +251,14 @@ async function main() {
     const endpoints = [
       ["/", "text/html"],
       ["/app.css", "text/css"],
+      ["/og-card.png", "image/png"],
       ["/js/app.js", "text/javascript"],
       ["/pkg/fb_wasm.js", "text/javascript"],
       ["/pkg/fb_wasm_bg.wasm", "application/wasm"],
+      ["/vs-vector-canoe/", "text/html"],
+      ["/dbc-viewer/", "text/html"],
+      ["/blf-mf4-viewer/", "text/html"],
+      ["/can-ci-stl/", "text/html"],
       ["/terms/", "text/html"],
       ["/privacy/", "text/html"],
       ["/refunds/", "text/html"],

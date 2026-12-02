@@ -371,6 +371,21 @@ async fn perform_claim(
     })
 }
 
+/// Format a Unix epoch timestamp as an ISO-8601 UTC calendar date (`YYYY-MM-DD UTC`).
+fn format_utc_date(unix_secs: u64) -> String {
+    let z = (unix_secs / 86_400) as i64 + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = y + if m <= 2 { 1 } else { 0 };
+    format!("{year:04}-{m:02}-{d:02} UTC")
+}
+
 /// `GET /claim?session_id=cs_...` and `GET /claim/`
 pub async fn claim_html(
     State(state): State<Arc<HubState>>,
@@ -384,7 +399,7 @@ pub async fn claim_html(
             let safe_tier = escape_html(&res.tier.to_ascii_uppercase());
             let safe_id = escape_html(&res.key_id);
             let expiry_label = match res.expires_at {
-                Some(exp) => format!("EXPIRES EPOCH {exp}"),
+                Some(exp) => format!("VALID UNTIL {}", format_utc_date(exp)),
                 None => "PERPETUAL OFFLINE KEY".to_string(),
             };
 
@@ -398,13 +413,19 @@ pub async fn claim_html(
     <span>SEATS: {seats}</span>
     <span>{expiry_label}</span>
   </div>
-  <p>Copy and store this key now. For security, keys are displayed once and Fieldbench Hub retains only its SHA-256 hash.</p>
-  <h2>1. License Key</h2>
+  <p><strong>Save this key now (password manager or CI secret).</strong> For security, keys are displayed once on this page and Fieldbench Hub retains only a SHA-256 hash — refreshing this page will not show it again.</p>
+  <h2>1. Activate in Browser Workbench (1-Click, Local Only)</h2>
+  <p class="muted">The URL fragment stays inside your browser tab and is never sent to any server.</p>
+  <p style="margin:12px 0 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+    <a class="btn" href="/#activate={safe_key}">Activate Key in Browser Workbench</a>
+    <a href="/" style="color:var(--cyan)">Open Fieldbench Workbench</a>
+  </p>
+  <h2>2. Your Offline License Key</h2>
   <div class="code-box mono"><code id="license-key">{safe_key}</code></div>
-  <h2>2. Activate in Fieldbench CLI</h2>
+  <h2>3. Activate in Fieldbench CLI &amp; CI</h2>
+  <p class="muted">Download the native Linux, macOS, or Windows binary from <a href="https://github.com/Huckcity/fieldbench/releases/latest" style="color:var(--cyan)" rel="noopener noreferrer">GitHub Releases</a>, then activate once or export <code>FIELDBENCH_LICENSE_KEY</code> in CI:</p>
   <pre class="code-box mono"><code>{safe_cmd}</code></pre>
-  <p class="muted">Verification runs 100% offline with Ed25519 — zero phone-home telemetry.</p>
-  <p style="margin-top:24px"><a class="btn" href="/">Open Fieldbench Workbench</a></p>
+  <p class="muted">Verification runs 100% offline with Ed25519 — zero phone-home telemetry. Need your Stripe receipt or billing portal? <a href="https://billing.stripe.com/p/login/3cI3cwcS0c3Lbc5ceh9fW00" style="color:var(--cyan)" rel="noopener noreferrer">Manage Billing &amp; Invoices</a>.</p>
 </section>"#,
                 seats = res.seats,
             );

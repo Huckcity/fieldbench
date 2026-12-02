@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Headless CAN Bus CI Testing with STL, JUnit &amp; SARIF — Fieldbench</title>
+  <meta name="description" content="Gate CAN &amp; CAN-FD timing, E2E CRC, and safety regressions in GitHub Actions or GitLab CI. Quantitative STL assertions (12 ms / 15 rules) to JUnit XML &amp; SARIF 2.1.">
+  <link rel="canonical" href="https://fieldbench.dev/can-ci-stl/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Headless CAN / CAN-FD CI Testing with STL Assertions &amp; JUnit/SARIF">
+  <meta property="og:description" content="Replace brittle Python threshold scripts and Windows HIL dongles with quantitative Signal Temporal Logic (STL/MTL) assertions in Linux CI.">
+  <meta property="og:url" content="https://fieldbench.dev/can-ci-stl/">
+  <meta property="og:image" content="https://fieldbench.dev/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://fieldbench.dev/og-card.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230D1014'/%3E%3Crect x='2' y='2' width='28' height='28' rx='2' fill='none' stroke='%232A3441' stroke-width='2'/%3E%3Cpolyline points='4,20 9,20 12,10 16,23 20,12 23,18 28,18' fill='none' stroke='%23F59E0B' stroke-width='2.5' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="bus-strip">
+      <div class="bus-strip-top">
+        <div class="bus-strip-left">
+          <a class="brand-mark" href="../"><span class="brand-dot" aria-hidden="true"></span><span>FIELDBENCH</span></a>
+          <span class="bus-stencil hide-mobile">CI VERIFICATION · STL/MTL · JUNIT XML · SARIF 2.1</span>
+        </div>
+        <div class="bus-strip-right">
+          <a class="btn btn-sm btn-primary" href="../?tab=stl">Open Live STL Assertion Lab →</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="guide-shell">
+      <section class="guide-hero">
+        <div class="hero-kicker">
+          <span class="pill pill-cyan">HEADLESS LINUX / MACOS / WINDOWS CI</span>
+          <span>12 MS FOR 15 STL RULES · 0 MISMATCHES VS O(N²) ORACLE</span>
+        </div>
+        <h1>Gate CAN &amp; CAN-FD safety regressions in GitHub Actions with quantitative STL assertions.</h1>
+        <p>
+          Stop writing fragile ad-hoc Python loops to check brake-light latency, battery thermal derating, message cycle jitter, and AUTOSAR E2E integrity on HIL traces. Write declarative Signal Temporal Logic (<code>.fbt</code>) specs, measure exact signed robustness margins (e.g. <code>+8.42 °C</code> headroom or <code>-14.2 ms</code> deadline miss), and emit JUnit XML, SARIF 2.1, and HTML compliance reports on every pull request — zero USB dongles required.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="../?tab=stl">Try Interactive STL Lab in Browser</a>
+          <a class="btn" href="https://github.com/Huckcity/fieldbench/releases/latest" target="_blank" rel="noopener noreferrer">Download CLI Binary ↗</a>
+          <a class="btn" href="../#ov-pricing-section">Team CI Pricing ($1,990/yr · 5 Seats)</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Example `.fbt` Safety Suite &amp; GitHub Actions Step</h2>
+        </div>
+        <div class="panel-body">
+          <div class="split-2">
+            <div>
+              <div class="mono muted" style="font-size:11px;margin-bottom:6px;">SAFETY SUITE (ev600_safety.fbt)</div>
+              <pre class="code-output">suite "EV-600 Powertrain Safety"
+
+assert "Pack Thermal Ceiling" [unit="degC", severity="critical"]:
+  always (BMS_PackStatus.PackTemp <= 60.0)
+
+assert "Brake Light Response" [unit="s", severity="critical"]:
+  always (rise(VCU_DriveCmd.BrakePedal > 15.0)
+    -> eventually[0ms, 50ms] (VCU_DriveCmd.BrakeLightCmd == 1))
+
+assert "CAN Bus Load &amp; Jitter Guard" [severity="high"]:
+  always (bus_load(0) < 70.0 and cycle_jitter(0x100) < 2ms)</pre>
+            </div>
+            <div>
+              <div class="mono muted" style="font-size:11px;margin-bottom:6px;">GITHUB ACTIONS CI GATE</div>
+              <pre class="code-output">- name: Lint DBC &amp; Run STL Bus Compliance Gate
+  env:
+    FIELDBENCH_LICENSE_KEY: ${{ secrets.FIELDBENCH_LICENSE_KEY }}
+  run: |
+    fieldbench schema lint bus/ev600.dbc
+    fieldbench assert run tests/ev600_safety.fbt \
+      --db bus/ev600.dbc \
+      --trace artifacts/hil_run.blf \
+      --junit reports/bus-junit.xml \
+      --sarif reports/bus-sarif.json \
+      --html reports/bus-report.html</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Why Teams Move from Ad-Hoc Scripts to Fieldbench STL</h2>
+        </div>
+        <div class="panel-body">
+          <div class="guide-steps">
+            <div class="guide-step">
+              <h3>Quantitative Margins, Not Just Booleans</h3>
+              <p>Catch creeping regressions before they fail: track robustness margin deltas between baseline and candidate BLF/MF4 runs automatically.</p>
+            </div>
+            <div class="guide-step">
+              <h3>Fast O(N) Verified Engine</h3>
+              <p>Evaluates 15 STL rules across a 60-second CAN-FD capture in 12 ms — mathematically verified against an independent O(N²) oracle across 550 randomized formulas (39,543 points, 0 mismatches).</p>
+            </div>
+            <div class="guide-step">
+              <h3>Offline Air-Gap Safe Keys</h3>
+              <p>Drop your Ed25519 <code>FB1-…</code> key into a GitHub Actions / GitLab CI secret once. Runners verify offline with zero phone-home or license-server downtime.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-links">
+        <a href="../">Workbench</a>
+        <a href="../vs-vector-canoe/">vs CANoe</a>
+        <a href="../dbc-viewer/">DBC Viewer</a>
+        <a href="../blf-mf4-viewer/">BLF/MF4 Viewer</a>
+        <a href="https://github.com/Huckcity/fieldbench" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="../terms/">Terms</a>
+        <a href="../privacy/">Privacy</a>
+        <a href="../refunds/">Refunds</a>
+        <a href="mailto:support@fieldbench.dev">support@fieldbench.dev</a>
+      </div>
+      <div>Fieldbench · Headless CAN/CAN-FD CI &amp; STL Assertion Engine</div>
+    </footer>
+  </div>
+</body>
+</html>

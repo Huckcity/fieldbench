@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vector CANoe Alternative for Linux, macOS &amp; CI — Fieldbench</title>
+  <meta name="description" content="Replace Windows-only CANoe dongles in CI and on the bench. DBC/ARXML linting, BLF/MF4 plotting, Restbus, CAPL transpiler, UDS flashing &amp; STL from $490/yr.">
+  <link rel="canonical" href="https://fieldbench.dev/vs-vector-canoe/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Vector CANoe Alternative for Linux, macOS &amp; CI — Fieldbench">
+  <meta property="og:description" content="Factual technical and pricing comparison: Vector CANoe vs Fieldbench for CAN/CAN-FD decoding, Restbus, CAPL migration, UDS flashing, and headless CI.">
+  <meta property="og:url" content="https://fieldbench.dev/vs-vector-canoe/">
+  <meta property="og:image" content="https://fieldbench.dev/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://fieldbench.dev/og-card.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230D1014'/%3E%3Crect x='2' y='2' width='28' height='28' rx='2' fill='none' stroke='%232A3441' stroke-width='2'/%3E%3Cpolyline points='4,20 9,20 12,10 16,23 20,12 23,18 28,18' fill='none' stroke='%23F59E0B' stroke-width='2.5' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="bus-strip">
+      <div class="bus-strip-top">
+        <div class="bus-strip-left">
+          <a class="brand-mark" href="../"><span class="brand-dot" aria-hidden="true"></span><span>FIELDBENCH</span></a>
+          <span class="bus-stencil hide-mobile">COMPARISON · VECTOR CANOE VS FIELDBENCH</span>
+        </div>
+        <div class="bus-strip-right">
+          <a class="btn btn-sm" href="../">Open Browser Workbench</a>
+          <a class="btn btn-sm btn-primary" href="../#ov-pricing-section">Pricing ($490+)</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="guide-shell">
+      <section class="guide-hero">
+        <div class="hero-kicker">
+          <span class="pill pill-amber-solid">VECTOR CANOE ALTERNATIVE</span>
+          <span>LINUX · MACOS · WINDOWS · BROWSER WASM · HEADLESS CI</span>
+        </div>
+        <h1>A cross-platform Vector CANoe alternative built for Linux, macOS, and CI pipelines.</h1>
+        <p>
+          Vector CANoe is the enterprise standard for Windows-bound automotive labs, but running a $5,500–$38,000/seat USB-dongle toolchain inside GitHub Actions, GitLab CI, or on Linux/macOS laptops slows every firmware pull request. Fieldbench puts DBC/ARXML linting, binary BLF/MF4 plotting, Restbus simulation, CAPL transpilation, ISO 14229 UDS flashing, and STL assertions into one single-binary Rust engine — starting free and $490/seat/yr for Pro.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="../?tab=sim">Try Live Restbus &amp; CAPL Lab</a>
+          <a class="btn" href="https://github.com/Huckcity/fieldbench/releases/latest" target="_blank" rel="noopener noreferrer">Download Native CLI ↗</a>
+          <a class="btn" href="https://github.com/Huckcity/fieldbench/blob/main/docs/MIGRATION_CANOE.md" target="_blank" rel="noopener noreferrer">Full Migration Guide ↗</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Factual Feature &amp; Licensing Comparison</h2>
+          <span class="panel-subtitle">Exact capabilities and explicit boundaries</span>
+        </div>
+        <div class="panel-body-flush table-scroll">
+          <table class="data-table compare-table">
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Fieldbench</th>
+                <th>Vector CANoe / CANalyzer</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pricing &amp; Seats</strong></td>
+                <td class="mono text-pass">$0 Community · $490/yr Pro ($590 perpetual) · $1,990/yr Team (5 seats) · $6,900/yr Site</td>
+                <td class="mono muted">$5,500–$38,000/seat/yr + maintenance (quote-only enterprise sales)</td>
+              </tr>
+              <tr>
+                <td><strong>License Enforcement</strong></td>
+                <td>Offline Ed25519 key (<code>FB1-…</code>) — zero USB dongles, zero phone-home, air-gap safe</td>
+                <td class="muted">USB hardware dongle or floating Vector License Server</td>
+              </tr>
+              <tr>
+                <td><strong>OS &amp; CI Runners</strong></td>
+                <td>Native Linux, macOS, Windows CLI + Browser WASM (zero install, zero upload)</td>
+                <td class="muted">Windows-only; headless CI requires dedicated Windows VMs &amp; server licenses</td>
+              </tr>
+              <tr>
+                <td><strong>Formats</strong></td>
+                <td>DBC, KCD, SYM, ARXML 4.3 (CAN/CAN-FD), LDF, ODX/CDD · ASC, zlib BLF, ASAM MDF4 (##DT/##DZ), TRC, Candump, PCAPNG</td>
+                <td class="muted">Full AUTOSAR (CAN, LIN, FlexRay, Ethernet SOME/IP), BLF, ASC, MDF4, CANdb++</td>
+              </tr>
+              <tr>
+                <td><strong>CAPL &amp; Restbus</strong></td>
+                <td>Deterministic ISO 11898-1 arbitration, AUTOSAR E2E P01–P11, 9 fault kinds, sandboxed <code>fbs</code> VM + CAPL <code>.can</code> transpiler</td>
+                <td class="muted">Native CAPL + Win32 DLL bindings + COM panels + full FlexRay/SOME-IP stack</td>
+              </tr>
+              <tr>
+                <td><strong>Diagnostics &amp; Flashing</strong></td>
+                <td>ISO 14229-1 UDS client + Virtual ECU, ISO-TP multi-block flashing + CRC-32, 56-PID OBD-II, XCP DAQ included in Pro</td>
+                <td class="muted">ODX/CDD diagnostics + vFlash (separate paid option)</td>
+              </tr>
+              <tr>
+                <td><strong>CI Regression Gating</strong></td>
+                <td class="text-pass">Quantitative Signal Temporal Logic (STL/MTL) robustness margins + JUnit XML / SARIF 2.1 / HTML reports</td>
+                <td class="muted">vTESTstudio / TFS (separate paid add-on)</td>
+              </tr>
+              <tr>
+                <td><strong>Hardware Adapters</strong></td>
+                <td>Linux SocketCAN, Lawicel SLCAN, CRC-16 UDP/TCP-CAN bridge (Vector XL-API / PCAN-Basic Windows DLLs not bundled)</td>
+                <td class="muted">Native Vector VN/GL interfaces via XL Driver Library</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Where Vector CANoe Still Wins (Honest Boundaries)</h2>
+        </div>
+        <div class="panel-body">
+          <p style="margin-top:0;">
+            We believe technical teams buy faster when limitations are stated upfront rather than discovered mid-sprint:
+          </p>
+          <ul class="price-list">
+            <li><strong>Win32 CAPL DLLs &amp; COM Panels:</strong> Fieldbench transpiles core event-driven CAPL (<code>variables</code>, <code>msTimer</code>, <code>on start/timer/message/signal</code>, <code>output</code>, <code>setTimer</code>, <code>$Msg::Sig</code>, <code>testStepPass/Fail</code>) into deterministic sandboxed <code>fbs</code> bytecode. Proprietary <code>#pragma library</code> Win32 DLLs and interactive CANoe panels emit explicit line-numbered warnings.</li>
+            <li><strong>FlexRay / MOST / SecOC MACs:</strong> Current schema and binary MDF4 engines target CAN 2.0, 64-byte CAN-FD, LIN LDF, J1939, and AUTOSAR 4.3 CAN system extracts. Full FlexRay slot schedules and SecOC freshness managers are not yet covered.</li>
+            <li><strong>Windows Vendor Drivers:</strong> Native kernel SocketCAN runs on Linux; on Windows/macOS, connect hardware via Lawicel SLCAN or the built-in CRC-16 UDP/TCP-CAN bridge rather than bundled Vector XL-API DLLs.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">3-Step Migration from CANoe to Fieldbench CI</h2>
+        </div>
+        <div class="panel-body">
+          <div class="guide-steps">
+            <div class="guide-step">
+              <h3>1. Drop your DBC &amp; BLF locally</h3>
+              <p>Test your real schemas and logs free inside the browser WASM Workbench — zero upload, verified against <code>cantools</code>, <code>python-can</code>, and <code>asammdf</code>.</p>
+            </div>
+            <div class="guide-step">
+              <h3>2. Transpile portable CAPL logic</h3>
+              <p>Run <code>fieldbench sim transpile-capl gateway.can -o gateway.fbs</code> to convert timers, message handlers, and signal logic with line-numbered diagnostics.</p>
+            </div>
+            <div class="guide-step">
+              <h3>3. Gate every PR with STL</h3>
+              <p>Run <code>fieldbench assert run suite.fbt --db bus.dbc --trace capture.blf --junit out.xml --sarif out.sarif</code> on standard Linux runners.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-links">
+        <a href="../">Workbench</a>
+        <a href="../dbc-viewer/">DBC Viewer</a>
+        <a href="../blf-mf4-viewer/">BLF/MF4 Viewer</a>
+        <a href="../can-ci-stl/">CI &amp; STL</a>
+        <a href="https://github.com/Huckcity/fieldbench" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="../terms/">Terms</a>
+        <a href="../privacy/">Privacy</a>
+        <a href="../refunds/">Refunds</a>
+        <a href="mailto:support@fieldbench.dev">support@fieldbench.dev</a>
+      </div>
+      <div>Fieldbench · Cross-Platform CAN/CAN-FD &amp; CI Workbench</div>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Free Online DBC &amp; ARXML Viewer + Bit Matrix — Fieldbench</title>
+  <meta name="description" content="Inspect CAN &amp; CAN-FD .dbc, .arxml, .kcd, .sym, and .ldf files locally in browser WebAssembly. Interactive 64-byte bit matrix, 15 lint rules &amp; WCRT—zero upload.">
+  <link rel="canonical" href="https://fieldbench.dev/dbc-viewer/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Free Online DBC &amp; ARXML Viewer + 64-Byte CAN-FD Bit Matrix">
+  <meta property="og:description" content="Drop any .dbc, .arxml, .kcd, or .sym locally in browser WASM (zero server upload). Visualize Intel/Motorola bit layouts, detect overlaps, and run Tindell-Davis WCRT.">
+  <meta property="og:url" content="https://fieldbench.dev/dbc-viewer/">
+  <meta property="og:image" content="https://fieldbench.dev/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://fieldbench.dev/og-card.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230D1014'/%3E%3Crect x='2' y='2' width='28' height='28' rx='2' fill='none' stroke='%232A3441' stroke-width='2'/%3E%3Cpolyline points='4,20 9,20 12,10 16,23 20,12 23,18 28,18' fill='none' stroke='%23F59E0B' stroke-width='2.5' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="bus-strip">
+      <div class="bus-strip-top">
+        <div class="bus-strip-left">
+          <a class="brand-mark" href="../"><span class="brand-dot" aria-hidden="true"></span><span>FIELDBENCH</span></a>
+          <span class="bus-stencil hide-mobile">SCHEMA STUDIO · DBC · ARXML · KCD · SYM · LDF · J1939</span>
+        </div>
+        <div class="bus-strip-right">
+          <a class="btn btn-sm btn-primary" href="../?tab=schema">Open Live DBC Viewer →</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="guide-shell">
+      <section class="guide-hero">
+        <div class="hero-kicker">
+          <span class="pill pill-pass">100% LOCAL IN BROWSER WASM · ZERO UPLOAD</span>
+          <span>100% CANTOOLS 45.3 PARITY (7,859 ASSERTIONS)</span>
+        </div>
+        <h1>Online DBC &amp; ARXML viewer with 64-byte CAN-FD wire bit-matrix and static linter.</h1>
+        <p>
+          Drop your confidential <code>.dbc</code>, <code>.arxml</code>, <code>.kcd</code>, <code>.sym</code>, <code>.ldf</code>, or <code>.odx</code> file directly into Fieldbench's local WebAssembly engine. Your schema never leaves your browser tab — inspect Intel/Motorola MSB/LSB spans, catch signal bit overlaps before flashing hardware, and compute Tindell-Davis worst-case response times in milliseconds.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="../?tab=schema">Launch DBC Bit-Matrix Studio</a>
+          <a class="btn" href="https://github.com/Huckcity/fieldbench/releases/latest" target="_blank" rel="noopener noreferrer">Download CLI Linter (Free) ↗</a>
+          <a class="btn" href="../#ov-pricing-section">Compare Plans</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Built for Real Powertrain, BMS &amp; Robotics Databases</h2>
+        </div>
+        <div class="panel-body">
+          <div class="guide-steps">
+            <div class="guide-step">
+              <h3>Interactive 8×8 &amp; 64-Byte Bit Matrix</h3>
+              <p>Merged signal spans show exact byte occupancy, Intel (LE @1) vs Motorola (BE @0) bit ordering, MSB/LSB markers, multiplexor branches, and flashing overlap warnings.</p>
+            </div>
+            <div class="guide-step">
+              <h3>15 Static Lint Rules (FB001–FB015)</h3>
+              <p>Catches mux-aware bit overlaps, DLC overflows, physical-vs-raw range mismatches, duplicate CAN IDs, orphan signals, and missing E2E counters in browser or CI.</p>
+            </div>
+            <div class="guide-step">
+              <h3>Tindell-Davis WCRT &amp; Schema Diff</h3>
+              <p>Computes fixed-priority CAN worst-case response times (including bus overload proofs) and diffs two DBC revisions for breaking signal changes in pull requests.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Run the Same Linter in GitHub Actions (Free CLI)</h2>
+        </div>
+        <div class="panel-body">
+          <pre class="code-output">fieldbench schema lint vehicle_bus.dbc
+fieldbench schema wcrt vehicle_bus.dbc --bitrate 500000
+fieldbench schema diff main_bus.dbc pr_bus.dbc --fail-on-breaking</pre>
+          <p class="muted" style="margin:10px 0 0;">
+            Need automated cross-format conversion (DBC ↔ KCD ↔ SYM ↔ ARXML) or unlimited CI trace pipelines? <a href="../#ov-pricing-section">Pro starts at $490/yr</a> with an offline Ed25519 key and 14-day full refund.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-links">
+        <a href="../">Workbench</a>
+        <a href="../vs-vector-canoe/">vs CANoe</a>
+        <a href="../blf-mf4-viewer/">BLF/MF4 Viewer</a>
+        <a href="../can-ci-stl/">CI &amp; STL</a>
+        <a href="https://github.com/Huckcity/fieldbench" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="../terms/">Terms</a>
+        <a href="../privacy/">Privacy</a>
+        <a href="../refunds/">Refunds</a>
+        <a href="mailto:support@fieldbench.dev">support@fieldbench.dev</a>
+      </div>
+      <div>Fieldbench · Local WASM DBC &amp; ARXML Studio</div>
+    </footer>
+  </div>
+</body>
+</html>

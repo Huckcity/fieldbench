@@ -95,19 +95,36 @@ function drawOscilloscopeScene(canvas, opts) {
   ctx.strokeStyle = "#2A3441";
   ctx.strokeRect(pad.left + 0.5, pad.top + 0.5, plotW, plotH);
 
-  // STL Violation Bands (semi-transparent rose)
+  // STL Violation Bands — union overlapping intervals first so multiple failing
+  // rules paint one crisp translucent band instead of washing out to opaque red.
   if (violations.length > 0) {
+    const rawRanges = [];
+    for (const v of violations) {
+      if (v.end_ns < startNs || v.start_ns > endNs) continue;
+      const s = Math.max(Number(startNs), Number(v.start_ns));
+      const e = Math.min(Number(endNs), Math.max(Number(v.end_ns), s + spanNs * 0.006));
+      rawRanges.push([s, e]);
+    }
+    rawRanges.sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    for (const [s, e] of rawRanges) {
+      if (merged.length === 0 || s > merged[merged.length - 1][1]) {
+        merged.push([s, e]);
+      } else if (e > merged[merged.length - 1][1]) {
+        merged[merged.length - 1][1] = e;
+      }
+    }
+
     ctx.save();
     ctx.beginPath();
     ctx.rect(pad.left, pad.top, plotW, plotH);
     ctx.clip();
 
-    for (const v of violations) {
-      if (v.end_ns < startNs || v.start_ns > endNs) continue;
-      const x0 = Math.max(pad.left, xForNs(v.start_ns));
-      const x1 = Math.min(pad.left + plotW, xForNs(Math.max(v.end_ns, v.start_ns + spanNs * 0.006)));
+    for (const [s, e] of merged) {
+      const x0 = Math.max(pad.left, xForNs(s));
+      const x1 = Math.min(pad.left + plotW, xForNs(e));
       const bandW = Math.max(3, x1 - x0);
-      ctx.fillStyle = "rgba(251, 113, 133, 0.18)";
+      ctx.fillStyle = "rgba(251, 113, 133, 0.14)";
       ctx.fillRect(x0, pad.top, bandW, plotH);
       ctx.fillStyle = "#FB7185";
       ctx.fillRect(x0, pad.top, bandW, 3);
@@ -126,8 +143,8 @@ function drawOscilloscopeScene(canvas, opts) {
 
   const bounds = computeNiceBounds(waveforms);
 
-  // Normalized Y-axis ticks (0%..100% or primary channel scale)
-  ctx.fillStyle = "#9AA8B8";
+  // CH1 engineering Y-axis ticks (tinted in CH1 cyan so multi-channel auto-scaling is unambiguous)
+  ctx.fillStyle = SCOPE_COLORS[0];
   ctx.font = '10px "JetBrains Mono", monospace';
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
@@ -138,8 +155,14 @@ function drawOscilloscopeScene(canvas, opts) {
     const y = pad.top + (plotH * j) / hDivs;
     ctx.fillText(fmtNum(val, Math.abs(val) >= 100 ? 0 : 1), pad.left - 6, y);
   }
+  if (!compact && waveforms[0]?.unit) {
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(waveforms[0].unit, pad.left - 6, 10);
+  }
 
   // X-axis time ticks
+  ctx.fillStyle = "#9AA8B8";
   ctx.textBaseline = "top";
   for (let i = 0; i <= vDivs; i += 1) {
     const tNs = Number(startNs) + (spanNs * i) / vDivs;

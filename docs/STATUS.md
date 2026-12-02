@@ -1,6 +1,6 @@
 # Fieldbench Status
 
-**Current Milestone:** M2 Live Launch Shipped (`v0.2.1` — LIVE at `https://fieldbench.dev` with Live Stripe Billing, Production Ed25519 Keys, Hosted Fly.io Team Hub, Registered in Estate & Lookout)
+**Current Milestone:** M2 Live Launch + Growth Roundtable Polish Shipped (`v0.2.1` — LIVE at `https://fieldbench.dev` with Pre-Rendered SEO Landing, 4 Intent Pages, 1200×630 OG Card, Contextual Pro/Team Gates, Live Stripe Billing, Production Ed25519 Keys, Hosted Fly.io Team Hub)
 **Last Updated:** 2026-12-02
 
 ## Live Production Infrastructure
