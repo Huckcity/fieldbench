@@ -1440,3 +1440,56 @@ async fn legal_pages_include_dark_chassis_styling_and_navigation_links() {
 
     hub_task.abort();
 }
+
+#[tokio::test]
+async fn unknown_paths_get_branded_404_with_and_without_static_dir() {
+    let dist = std::env::temp_dir().join(format!("fb-hub-404-{}", std::process::id()));
+    std::fs::create_dir_all(&dist).unwrap();
+    std::fs::write(dist.join("index.html"), "<!doctype html><title>wb</title>").unwrap();
+
+    for static_dir in [Some(dist.clone()), None] {
+        let cfg = HubConfig {
+            db_path: PathBuf::from(":memory:"),
+            static_dir,
+            rate_limit_per_min: 0,
+            ..HubConfig::default()
+        };
+        let (hub_base, _, hub_task) = spawn_hub(cfg).await;
+        let client = reqwest::Client::new();
+
+        let r = client
+            .get(format!("{hub_base}/no-such-page"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::NOT_FOUND);
+        let html = r.text().await.unwrap();
+        assert!(html.contains("Page not found"), "branded title missing");
+        assert!(
+            html.contains(r#"href="/""#),
+            "no link back to the Workbench"
+        );
+
+        let api = client
+            .get(format!("{hub_base}/api/v1/no-such-route"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(api.status(), StatusCode::NOT_FOUND);
+        let v: Value = api.json().await.unwrap();
+        assert_eq!(v["error"], "not_found");
+
+        // Real routes and the static index still answer.
+        let ok = client
+            .get(format!("{hub_base}/terms"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(ok.status(), StatusCode::OK);
+        let root = client.get(format!("{hub_base}/")).send().await.unwrap();
+        assert_eq!(root.status(), StatusCode::OK);
+
+        hub_task.abort();
+    }
+    let _ = std::fs::remove_dir_all(&dist);
+}
