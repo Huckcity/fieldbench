@@ -21,8 +21,9 @@ pub mod ws;
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
+use axum::http::{StatusCode, Uri};
 use axum::middleware;
-use axum::response::Html;
+use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use fb_core::{FbError, FbResult};
 use fb_diag::{IsoTpEcuTransport, VirtualEcu};
@@ -172,6 +173,34 @@ async fn fallback_root_page() -> Html<String> {
     Html(legal::render_chassis_page("Team Trace Hub", "", &body))
 }
 
+/// Branded 404 for any path no route or static file answers. API paths get the JSON error
+/// shape the rest of `/api/v1` uses; everything else gets the chassis page with links back in,
+/// instead of an empty body.
+async fn not_found_page(uri: Uri) -> Response {
+    if uri.path().starts_with("/api/") {
+        return (
+            StatusCode::NOT_FOUND,
+            axum::Json(serde_json::json!({
+                "error": "not_found",
+                "message": "No such API route."
+            })),
+        )
+            .into_response();
+    }
+    let body = r#"<section class="card">
+  <span class="badge badge-fail">404 · NO SUCH FRAME</span>
+  <h1 style="margin-top:12px">Nothing on this ID.</h1>
+  <p>That page isn't on fieldbench.dev. It may have moved, or the link was cut short.</p>
+  <p><a class="btn" href="/">Open the Workbench</a></p>
+  <p class="muted">Or try: <a style="color:var(--cyan)" href="/vs-vector-canoe/">Vector CANoe alternative</a> · <a style="color:var(--cyan)" href="/dbc-viewer/">DBC &amp; ARXML viewer</a> · <a style="color:var(--cyan)" href="/blf-mf4-viewer/">BLF &amp; MF4 viewer</a> · <a style="color:var(--cyan)" href="/can-ci-stl/">CAN CI with STL</a></p>
+</section>"#;
+    (
+        StatusCode::NOT_FOUND,
+        Html(legal::render_chassis_page("Page not found", "", body)),
+    )
+        .into_response()
+}
+
 /// Build the complete Axum [`Router`] for `state`, including REST API, live WebSocket bridge,
 /// Stripe billing endpoints, ALGD LTD legal pages, optional static Workbench serving, body
 /// limits, token-bucket rate limiting, and security headers.
@@ -224,9 +253,17 @@ pub fn build_router(state: Arc<HubState>) -> Router {
         .with_state(state);
 
     if let Some(dir) = static_dir {
-        router = router.fallback_service(ServeDir::new(dir).append_index_html_on_directories(true));
+        router = router.fallback_service(
+            ServeDir::new(dir)
+                .append_index_html_on_directories(true)
+                .not_found_service(axum::handler::HandlerWithoutStateExt::into_service(
+                    not_found_page,
+                )),
+        );
     } else {
-        router = router.route("/", get(fallback_root_page));
+        router = router
+            .route("/", get(fallback_root_page))
+            .fallback(not_found_page);
     }
 
     router
