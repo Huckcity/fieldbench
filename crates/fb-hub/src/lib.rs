@@ -34,6 +34,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::net::TcpListener;
+use tower::ServiceExt;
 use tower_http::services::ServeDir;
 
 /// Maximum accepted HTTP request body size (16 MiB).
@@ -253,13 +254,15 @@ pub fn build_router(state: Arc<HubState>) -> Router {
         .with_state(state);
 
     if let Some(dir) = static_dir {
-        router = router.fallback_service(
-            ServeDir::new(dir)
-                .append_index_html_on_directories(true)
-                .not_found_service(axum::handler::HandlerWithoutStateExt::into_service(
-                    not_found_page,
-                )),
-        );
+        let files = ServeDir::new(dir)
+            .append_index_html_on_directories(true)
+            .not_found_service(axum::handler::HandlerWithoutStateExt::into_service(
+                not_found_page,
+            ));
+        router = router.fallback_service(ServiceExt::<axum::extract::Request>::map_response(
+            files,
+            permanent_slash_redirect,
+        ));
     } else {
         router = router
             .route("/", get(fallback_root_page))
@@ -273,6 +276,16 @@ pub fn build_router(state: Arc<HubState>) -> Router {
             security::rate_limit_middleware,
         ))
         .layer(middleware::from_fn(security::security_headers_middleware))
+}
+
+/// `ServeDir` redirects a directory path without its trailing slash (`/dbc-viewer` -> `/dbc-viewer/`) with
+/// a 307. Search engines read 307 as temporary and keep the slashless URL indexed beside the page, so the
+/// redirect is made permanent. Nothing else under the static fallback answers 307.
+fn permanent_slash_redirect<B>(mut res: axum::http::Response<B>) -> axum::http::Response<B> {
+    if res.status() == axum::http::StatusCode::TEMPORARY_REDIRECT {
+        *res.status_mut() = axum::http::StatusCode::MOVED_PERMANENTLY;
+    }
+    res
 }
 
 async fn robots_txt() -> (

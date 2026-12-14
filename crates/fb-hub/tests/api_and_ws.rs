@@ -772,6 +772,49 @@ async fn static_dir_serves_workbench_index_alongside_api_and_legal() {
 }
 
 #[tokio::test]
+async fn static_dir_without_trailing_slash_redirects_permanently() {
+    let dir = std::env::temp_dir().join(format!("fb-hub-slash-{}", security::random_hex(6)));
+    std::fs::create_dir_all(dir.join("dbc-viewer")).unwrap();
+    std::fs::write(dir.join("index.html"), "<!doctype html>").unwrap();
+    std::fs::write(
+        dir.join("dbc-viewer/index.html"),
+        "<!doctype html><title>DBC</title>",
+    )
+    .unwrap();
+
+    let router = make_app_with_config(HubConfig {
+        db_path: PathBuf::from(":memory:"),
+        static_dir: Some(dir.clone()),
+        rate_limit_per_min: 0,
+        ..HubConfig::default()
+    });
+
+    let req = Request::builder()
+        .uri("/dbc-viewer?ref=x")
+        .body(Body::empty())
+        .unwrap();
+    let resp = router.clone().oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::MOVED_PERMANENTLY);
+    assert_eq!(resp.headers()[header::LOCATION], "/dbc-viewer/?ref=x");
+
+    let req = Request::builder()
+        .uri("/dbc-viewer/")
+        .body(Body::empty())
+        .unwrap();
+    let resp = router.clone().oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    let req = Request::builder()
+        .uri("/missing")
+        .body(Body::empty())
+        .unwrap();
+    let resp = router.clone().oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
 async fn websocket_live_streams_ticks_and_handles_ping_controls_faults_and_reset() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
