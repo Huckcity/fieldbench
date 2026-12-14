@@ -44,7 +44,7 @@ hex = "0.4"
 clap = { version = "4.5", features = ["derive"] }
 axum = { version = "0.8", features = ["ws", "multipart"] }
 tokio = { version = "1.43", features = ["full"] }
-tower = "0.5"
+tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["cors", "fs", "trace", "limit"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 wasm-bindgen = "0.2"
