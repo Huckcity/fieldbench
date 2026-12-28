@@ -37,6 +37,7 @@ use fb_sim::{
     CaplTranspileReport, Ev600Scenario, Ev600Twin, FbsConfig, FbsRuntime, RestbusConfig,
     compile_fbs, run_ev600_simulation, run_restbus_simulation, transpile_capl,
 };
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_LIVE_TRACE_FRAMES: usize = 200_000;
@@ -92,6 +93,13 @@ pub struct FieldbenchSession {
     pub baseline_trace: Option<TraceLog>,
     pub license_status: LicenseStatus,
 
+    /// Log time of the active trace's first frame. Frames are held relative to it, so a capture
+    /// stamped in Unix time plots and evaluates from zero; exports add it back.
+    trace_origin_ns: u64,
+    /// The active database / trace is the EV-600 demo or a simulation, not the user's file.
+    db_is_demo: bool,
+    trace_is_simulated: bool,
+
     // Internal session bookkeeping
     diag_clock_ns: u64,
     diag_history_rich: Vec<DiagExchangeDto>,
@@ -134,6 +142,9 @@ impl FieldbenchSession {
             last_suite_report: None,
             baseline_trace: None,
             license_status,
+            trace_origin_ns: 0,
+            db_is_demo: true,
+            trace_is_simulated: true,
             diag_clock_ns: 0,
             diag_history_rich: Vec::new(),
             ev600_live_started: false,
@@ -154,13 +165,14 @@ impl FieldbenchSession {
     /// saves the clean run as `baseline_trace`, and returns a rich `DemoSnapshot`.
     pub fn load_ev600_demo(&mut self) -> FbResult<DemoSnapshot> {
         self.db = ev600_unified_database();
+        self.db_is_demo = true;
 
         let sim_cfg = SimConfig {
             duration_ms: 6_000,
             ..SimConfig::default()
         };
         let run = run_ev600_simulation(Ev600Scenario::NormalDriveCycle, sim_cfg)?;
-        self.trace = TraceLog::from_frames("ev600-normal", run.frames);
+        self.set_simulated_trace(TraceLog::from_frames("ev600-normal", run.frames));
         self.store = SignalStore::from_trace(&self.db, &self.trace);
         self.baseline_trace = Some(self.trace.clone());
 
@@ -198,7 +210,7 @@ impl FieldbenchSession {
     pub fn load_schema(&mut self, filename: &str, text: &str) -> FbResult<SchemaOverview> {
         let mut parsed = fb_schema::parse_auto(filename, text)?;
         parsed.rebuild_node_links();
-        self.db = parsed;
+        self.set_user_database(parsed);
         self.store = SignalStore::from_trace(&self.db, &self.trace);
         Ok(self.get_schema_overview())
     }
@@ -207,7 +219,7 @@ impl FieldbenchSession {
     pub fn load_j1939_database(&mut self) -> FbResult<SchemaOverview> {
         let mut db = fb_schema::j1939_standard_database();
         db.rebuild_node_links();
-        self.db = db;
+        self.set_user_database(db);
         self.store = SignalStore::from_trace(&self.db, &self.trace);
         Ok(self.get_schema_overview())
     }
@@ -361,8 +373,30 @@ impl FieldbenchSession {
         } else {
             Some(filename)
         };
-        let trace = fb_codec::detect_and_read_log(hint, bytes)?;
+        let mut trace = fb_codec::detect_and_read_log(hint, bytes)?;
+        let Some(origin) = trace.frames.iter().map(|f| f.timestamp_ns).min() else {
+            return Err(FbError::Validation(format!(
+                "no CAN frames found ({} format)",
+                trace.metadata.source_format
+            )));
+        };
+        for f in &mut trace.frames {
+            f.timestamp_ns -= origin;
+        }
+        trace.metadata.start_epoch_ns = origin;
         self.trace = trace;
+        self.trace_origin_ns = origin;
+        self.trace_is_simulated = false;
+        // The demo's names, verdicts and baseline say nothing about someone else's capture.
+        if self.db_is_demo && !is_capture_of(&self.trace, &self.db) {
+            self.db = BusDatabase {
+                name: "No database loaded".into(),
+                ..BusDatabase::default()
+            };
+            self.db_is_demo = false;
+        }
+        self.last_suite_report = None;
+        self.baseline_trace = None;
         self.store = SignalStore::from_trace(&self.db, &self.trace);
         self.ev600_live_started = false;
 
@@ -374,21 +408,58 @@ impl FieldbenchSession {
         })
     }
 
-    /// Export active trace into any supported automotive binary or text log format.
+    fn set_simulated_trace(&mut self, trace: TraceLog) {
+        self.trace = trace;
+        self.trace_origin_ns = 0;
+        self.trace_is_simulated = true;
+    }
+
+    /// Make a user's database active, dropping a demo trace it doesn't describe.
+    fn set_user_database(&mut self, db: BusDatabase) {
+        self.db = db;
+        self.db_is_demo = false;
+        if self.trace_is_simulated && !is_capture_of(&self.trace, &self.db) {
+            self.trace = TraceLog::default();
+            self.trace_origin_ns = 0;
+            self.baseline_trace = None;
+        }
+        self.last_suite_report = None;
+    }
+
+    /// Summary of the active trace (all zeros when none is loaded).
+    pub fn get_trace_summary(&self) -> TraceSummary {
+        self.build_trace_summary()
+    }
+
+    /// The active frames at the log's own timestamps.
+    fn frames_at_log_time(&self) -> Cow<'_, [BusFrame]> {
+        if self.trace_origin_ns == 0 {
+            return Cow::Borrowed(&self.trace.frames);
+        }
+        let mut frames = self.trace.frames.clone();
+        for f in &mut frames {
+            f.timestamp_ns += self.trace_origin_ns;
+        }
+        Cow::Owned(frames)
+    }
+
+    /// Export active trace into any supported automotive binary or text log format, at the
+    /// timestamps it was loaded with.
     pub fn export_trace_bytes(&self, format: &str) -> FbResult<Vec<u8>> {
+        let frames = self.frames_at_log_time();
         match format.trim().to_ascii_lowercase().as_str() {
-            "asc" => Ok(fb_codec::write_asc(&self.trace.frames).into_bytes()),
-            "candump" | "log" => Ok(fb_codec::write_candump(&self.trace.frames).into_bytes()),
-            "trc" => Ok(fb_codec::write_trc(&self.trace.frames).into_bytes()),
-            "blf" => fb_codec::write_blf(&self.trace.frames),
-            "mf4" | "mdf4" => fb_codec::write_mf4_can(&self.trace.frames),
+            "asc" => Ok(fb_codec::write_asc(&frames).into_bytes()),
+            "candump" | "log" => Ok(fb_codec::write_candump(&frames).into_bytes()),
+            "trc" => Ok(fb_codec::write_trc(&frames).into_bytes()),
+            "blf" => fb_codec::write_blf(&frames),
+            "mf4" | "mdf4" => fb_codec::write_mf4_can(&frames),
             "mf4-signals" | "mf4_signals" => self.store.export_mf4(Mf4WriteOptions::default()),
-            "pcapng" => Ok(fb_codec::write_pcapng(&self.trace.frames)),
-            "csv" => Ok(fb_codec::write_frames_csv(&self.trace.frames).into_bytes()),
+            "pcapng" => Ok(fb_codec::write_pcapng(&frames)),
+            "csv" => Ok(fb_codec::write_frames_csv(&frames).into_bytes()),
             "csv-decoded" | "csv_decoded" => {
-                Ok(fb_codec::write_decoded_csv(&self.db, &self.trace.frames, true).into_bytes())
+                Ok(fb_codec::write_decoded_csv(&self.db, &frames, true).into_bytes())
             }
-            "jsonl" | "ndjson" => Ok(fb_codec::write_jsonl(&self.trace.frames)?.into_bytes()),
+            "jsonl" | "ndjson" => Ok(fb_codec::write_jsonl(&frames)?.into_bytes()),
             other => Err(FbError::Validation(format!(
                 "unsupported trace export format '{other}' (expected asc, candump, trc, blf, mf4, mf4-signals, pcapng, csv, csv-decoded, jsonl)"
             ))),
@@ -592,13 +663,17 @@ impl FieldbenchSession {
         let clamped_dur = duration_ms.clamp(100, 120_000);
 
         self.db = ev600_unified_database();
+        self.db_is_demo = true;
         let sim_cfg = SimConfig {
             duration_ms: clamped_dur,
             seed,
             ..SimConfig::default()
         };
         let run = run_ev600_simulation(sc, sim_cfg)?;
-        self.trace = TraceLog::from_frames(format!("ev600-{}", scenario_slug(sc)), run.frames);
+        self.set_simulated_trace(TraceLog::from_frames(
+            format!("ev600-{}", scenario_slug(sc)),
+            run.frames,
+        ));
         self.store = SignalStore::from_trace(&self.db, &self.trace);
         self.ev600_live_started = false;
 
@@ -642,8 +717,9 @@ impl FieldbenchSession {
         if !self.ev600_live_started {
             if self.db.find_message_by_name("BMS_PackStatus").is_none() {
                 self.db = ev600_unified_database();
+                self.db_is_demo = true;
             }
-            self.trace = TraceLog::from_frames("ev600-live", Vec::new());
+            self.set_simulated_trace(TraceLog::from_frames("ev600-live", Vec::new()));
             self.store = SignalStore::default();
             self.ev600_live_started = true;
         }
@@ -731,7 +807,7 @@ impl FieldbenchSession {
     /// Reset the interactive EV-600 digital twin back to `t = 0` and clear the live trace buffer.
     pub fn reset_ev600_live(&mut self) -> Ev600TelemetrySnapshot {
         self.ev600 = Ev600Twin::new(Ev600Scenario::Interactive, SimConfig::default());
-        self.trace = TraceLog::from_frames("ev600-live", Vec::new());
+        self.set_simulated_trace(TraceLog::from_frames("ev600-live", Vec::new()));
         self.store = SignalStore::default();
         self.ev600_live_started = true;
         self.build_ev600_telemetry(0, true, Vec::new())
@@ -783,7 +859,7 @@ impl FieldbenchSession {
         } else {
             "fbs-sim"
         };
-        self.trace = TraceLog::from_frames(fmt, res.frames);
+        self.set_simulated_trace(TraceLog::from_frames(fmt, res.frames));
         self.store = SignalStore::from_trace(&self.db, &self.trace);
         self.ev600_live_started = false;
 
@@ -1384,6 +1460,7 @@ impl FieldbenchSession {
         TraceSummary {
             source_format: self.trace.metadata.source_format.clone(),
             frame_count: self.trace.frames.len(),
+            start_ns: self.trace_origin_ns,
             duration_ns,
             duration_ms: duration_ns as f64 / 1_000_000.0,
             channels: self.trace.metadata.channels.clone(),
@@ -1572,6 +1649,22 @@ fn format_hex_spaced(bytes: &[u8]) -> String {
 /// Verify frame E2E CRC consistently with the simulation/Restbus E2E engine.
 fn verify_frame_e2e(payload: &[u8], cfg: &fb_core::E2eConfig) -> bool {
     fb_sim::e2e::verify_e2e_crc(payload, cfg)
+}
+
+/// Whether `trace` was plainly recorded from the bus `db` describes: several distinct IDs, every
+/// one of them defined with the length on the wire. Lets an exported demo be opened again.
+fn is_capture_of(trace: &TraceLog, db: &BusDatabase) -> bool {
+    let shapes: BTreeSet<(u32, bool, usize)> = trace
+        .frames
+        .iter()
+        .filter(|f| !f.error_frame)
+        .map(|f| (f.id, f.extended, f.payload().len()))
+        .collect();
+    shapes.len() >= 3
+        && shapes.iter().all(|&(id, extended, len)| {
+            db.find_message(id, extended)
+                .is_some_and(|m| usize::from(m.dlc) == len)
+        })
 }
 
 fn refresh_trace_metadata(trace: &mut TraceLog) {

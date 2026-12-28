@@ -13,20 +13,27 @@ use fb_core::{BusFrame, FbError, FbResult, FrameDir, SignalSeries, TraceLog};
 use flate2::Compression;
 use flate2::read::ZlibDecoder;
 use flate2::write::ZlibEncoder;
+use std::borrow::Cow;
+use std::collections::HashMap;
 use std::io::{Read, Write};
 
 const MDF_ID_MAGIC: &[u8; 8] = b"MDF     ";
+/// ID-block magic of a file whose logger lost power or never closed it (CANedge writes all logs so).
+const MDF_UNFINALIZED_MAGIC: &[u8; 8] = b"UnFinMF ";
 const MDF_VERSION_STR: &[u8; 8] = b"4.10    ";
 const MDF_PROGRAM_ID: &[u8; 8] = b"fbcodec ";
 const MDF_VERSION_NUM: u16 = 410;
 
+const FLAG_CG_VLSD: u16 = 0x0001;
 const FLAG_CG_BUS_EVENT: u16 = 0x0002;
 const FLAG_CN_BUS_EVENT: u32 = 0x0400;
 const SOURCE_BUS: u8 = 2;
 const BUS_TYPE_CAN: u8 = 2;
 
 const CN_TYPE_VALUE: u8 = 0;
+const CN_TYPE_VLSD: u8 = 1;
 const CN_TYPE_MASTER: u8 = 2;
+const CN_TYPE_VIRTUAL: u8 = 6;
 const SYNC_TYPE_NONE: u8 = 0;
 const SYNC_TYPE_TIME: u8 = 1;
 
@@ -39,6 +46,7 @@ const DT_REAL_BE: u8 = 5;
 const DT_BYTEARRAY: u8 = 10;
 
 const MAX_DECOMPRESSED_DZ_BYTES: u64 = 128 * 1024 * 1024;
+const MAX_PAYLOAD_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_MDF_LINKS_DEPTH: usize = 4096;
 
 /// Write options for ASAM MDF 4.10 `.mf4` files.
@@ -669,7 +677,7 @@ fn parse_block(bytes: &[u8], addr: u64) -> FbResult<MdfBlock<'_>> {
     let id: &[u8; 4] = bytes[off..off + 4].try_into().unwrap();
     let block_len = r_u64(bytes, off + 8).unwrap_or(0) as usize;
     let link_count = r_u64(bytes, off + 16).unwrap_or(0) as usize;
-    if block_len < 24 || link_count > MAX_MDF_LINKS_DEPTH {
+    if block_len < 24 || link_count > block_len / 8 {
         return Err(FbError::Parse {
             format: "mf4".into(),
             line: 0,
@@ -743,6 +751,7 @@ struct ParsedChannel {
     byte_offset: usize,
     bit_count: usize,
     linear_conv: Option<(f64, f64)>, // (offset P1, factor P2)
+    data_addr: u64,                  // cn_data: ##SD or VLSD ##CG for variable-length channels
 }
 
 fn read_conversion(bytes: &[u8], cc_addr: u64) -> Option<(f64, f64)> {
@@ -791,6 +800,7 @@ fn collect_channels(
         let comp_addr = blk.links[1];
         let tx_name = blk.links[2];
         let cc_addr = blk.links[4];
+        let data_addr = blk.links[5];
         let md_unit = blk.links[6];
 
         let raw_name = read_text_block(bytes, tx_name);
@@ -820,6 +830,7 @@ fn collect_channels(
             byte_offset,
             bit_count,
             linear_conv,
+            data_addr,
         });
 
         if comp_addr != 0
@@ -833,37 +844,250 @@ fn collect_channels(
     }
 }
 
-fn read_data_payload(bytes: &[u8], data_addr: u64) -> FbResult<Vec<u8>> {
-    if data_addr == 0 {
-        return Ok(Vec::new());
+fn mf4_err(message: impl Into<String>) -> FbError {
+    FbError::Parse {
+        format: "mf4".into(),
+        line: 0,
+        message: message.into(),
     }
-    let blk = parse_block(bytes, data_addr)?;
+}
+
+/// Concatenate the record bytes behind a data link: `##DT`/`##SD`/`##DZ`, or a `##DL` list of
+/// them, optionally wrapped in the `##HL` header that compressed lists carry.
+///
+/// An unfinalized file leaves its last `##DT` with an empty length; its records run to the end
+/// of the file.
+fn read_data_payload(bytes: &[u8], data_addr: u64, unfinalized: bool) -> FbResult<Cow<'_, [u8]>> {
+    if data_addr == 0 {
+        return Ok(Cow::Borrowed(&[]));
+    }
+    let mut blk = parse_block(bytes, data_addr)?;
+    let mut list_addr = data_addr;
+    if blk.id == b"##HL" {
+        list_addr = blk.links.first().copied().unwrap_or(0);
+        if list_addr == 0 {
+            return Ok(Cow::Borrowed(&[]));
+        }
+        blk = parse_block(bytes, list_addr)?;
+    }
+    if blk.id != b"##DL" {
+        return read_leaf_block(bytes, list_addr, &blk, unfinalized);
+    }
+
+    let mut combined = Vec::new();
+    let mut guard = 0usize;
+    while list_addr != 0 && guard < MAX_MDF_LINKS_DEPTH {
+        guard += 1;
+        let dl = parse_block(bytes, list_addr)?;
+        if dl.id != b"##DL" || dl.links.is_empty() {
+            break;
+        }
+        for &child in dl.links[1..].iter().filter(|&&c| c != 0) {
+            let leaf = parse_block(bytes, child)?;
+            combined.extend_from_slice(&read_leaf_block(bytes, child, &leaf, unfinalized)?);
+            if combined.len() as u64 > MAX_PAYLOAD_BYTES {
+                return Err(mf4_err("data group is larger than 2 GiB"));
+            }
+        }
+        list_addr = dl.links[0];
+    }
+    Ok(Cow::Owned(combined))
+}
+
+fn read_leaf_block<'a>(
+    bytes: &'a [u8],
+    addr: u64,
+    blk: &MdfBlock<'a>,
+    unfinalized: bool,
+) -> FbResult<Cow<'a, [u8]>> {
     match blk.id {
-        b"##DT" => Ok(blk.data.to_vec()),
-        b"##DZ" => decode_dz_block(blk.data),
-        b"##DL" => {
-            // Data list chain: links[0] = next DL, links[1..] = DT/DZ blocks
-            let mut combined = Vec::new();
-            let mut cur_addr = data_addr;
-            let mut guard = 0usize;
-            while cur_addr != 0 && guard < MAX_MDF_LINKS_DEPTH {
-                guard += 1;
-                let dl = parse_block(bytes, cur_addr)?;
-                if dl.id != b"##DL" || dl.links.is_empty() {
+        b"##DT" | b"##SD" if unfinalized && blk.data.is_empty() => {
+            Ok(Cow::Borrowed(&bytes[addr as usize + 24..]))
+        }
+        b"##DT" | b"##SD" => Ok(Cow::Borrowed(blk.data)),
+        b"##DZ" => decode_dz_block(blk.data).map(Cow::Owned),
+        other => Err(mf4_err(format!(
+            "unsupported data block {} (MDF 4.2 column storage is not supported)",
+            String::from_utf8_lossy(other)
+        ))),
+    }
+}
+
+/// One channel group's records, located inside its data group's payload.
+struct GroupRecords<'a> {
+    channels: Vec<ParsedChannel>,
+    payload: &'a [u8],
+    /// Start offset of every record (after its record id).
+    rows: Vec<usize>,
+    data_bytes: usize,
+    /// Variable-length streams (`[u32 length][bytes]…`) by `cn_data` address.
+    vlsd: HashMap<u64, Vec<u8>>,
+}
+
+impl GroupRecords<'_> {
+    fn record(&self, start: usize) -> &[u8] {
+        &self.payload[start..start + self.data_bytes]
+    }
+
+    fn time_channel(&self) -> Option<&ParsedChannel> {
+        self.channels
+            .iter()
+            .find(|c| c.cn_type == CN_TYPE_MASTER && c.sync_type == SYNC_TYPE_TIME)
+    }
+
+    /// The value a variable-length channel's record points at.
+    fn vlsd_bytes(&self, ch: &ParsedChannel, rec: &[u8]) -> Option<&[u8]> {
+        let stream = self.vlsd.get(&ch.data_addr)?;
+        let at = usize::try_from(extract_uint_le(rec, ch)?).ok()?;
+        let len = r_u32(stream, at)? as usize;
+        stream.get(at.checked_add(4)?..)?.get(..len)
+    }
+}
+
+fn extract_uint_le(rec: &[u8], ch: &ParsedChannel) -> Option<u64> {
+    let n = ch.bit_count.div_ceil(8);
+    if n == 0 || n > 8 {
+        return None;
+    }
+    let mut tmp = [0u8; 8];
+    tmp[..n].copy_from_slice(rec.get(ch.byte_offset..ch.byte_offset + n)?);
+    Some(u64::from_le_bytes(tmp))
+}
+
+/// Visit every channel group that has channels, sorted (one group per data group) or unsorted
+/// (records of several groups interleaved behind a record id, the way loggers stream to disk).
+fn for_each_group(
+    bytes: &[u8],
+    mut visit: impl FnMut(&GroupRecords<'_>) -> FbResult<()>,
+) -> FbResult<()> {
+    struct Cg {
+        addr: u64,
+        cn_first: u64,
+        record_id: u64,
+        cycles: usize,
+        vlsd: bool,
+        sep: char,
+        data_bytes: usize,
+        inval_bytes: usize,
+        rows: Vec<usize>,
+        stream: Vec<u8>,
+    }
+
+    let (mut dg_addr, unfinalized) = validate_mf4_header(bytes)?;
+    let mut dg_guard = 0usize;
+    while dg_addr != 0 && dg_guard < MAX_MDF_LINKS_DEPTH {
+        dg_guard += 1;
+        let dg = parse_block(bytes, dg_addr)?;
+        if dg.id != b"##DG" || dg.links.len() < 3 {
+            break;
+        }
+        let rec_id_size = dg.data.first().copied().unwrap_or(0) as usize;
+        if !matches!(rec_id_size, 0 | 1 | 2 | 4 | 8) {
+            return Err(mf4_err(format!("invalid record id size {rec_id_size}")));
+        }
+
+        let mut cgs: Vec<Cg> = Vec::new();
+        let mut cg_addr = dg.links[1];
+        while cg_addr != 0 && cgs.len() < MAX_MDF_LINKS_DEPTH {
+            let cg = parse_block(bytes, cg_addr)?;
+            if cg.id != b"##CG" || cg.links.len() < 2 || cg.data.len() < 32 {
+                break;
+            }
+            cgs.push(Cg {
+                addr: cg_addr,
+                cn_first: cg.links[1],
+                record_id: r_u64(cg.data, 0).unwrap_or(0),
+                cycles: r_u64(cg.data, 8).unwrap_or(0) as usize,
+                vlsd: r_u16(cg.data, 16).unwrap_or(0) & FLAG_CG_VLSD != 0,
+                sep: match r_u16(cg.data, 18).unwrap_or(0) {
+                    0 => '.',
+                    c => char::from_u32(c as u32).unwrap_or('.'),
+                },
+                data_bytes: r_u32(cg.data, 24).unwrap_or(0) as usize,
+                inval_bytes: r_u32(cg.data, 28).unwrap_or(0) as usize,
+                rows: Vec::new(),
+                stream: Vec::new(),
+            });
+            cg_addr = cg.links[0];
+        }
+
+        let payload = read_data_payload(bytes, dg.links[2], unfinalized)?;
+        if rec_id_size == 0 {
+            if let Some(cg) = cgs.first_mut() {
+                let stride = cg.data_bytes.saturating_add(cg.inval_bytes);
+                let available = payload.len().checked_div(stride).unwrap_or(0);
+                let n = if unfinalized {
+                    available
+                } else {
+                    available.min(cg.cycles)
+                };
+                cg.rows = (0..n).map(|r| r * stride).collect();
+            }
+        } else {
+            let by_id: HashMap<u64, usize> = cgs
+                .iter()
+                .enumerate()
+                .map(|(i, c)| (c.record_id, i))
+                .collect();
+            let mut at = 0usize;
+            while at + rec_id_size <= payload.len() {
+                let mut id = [0u8; 8];
+                id[..rec_id_size].copy_from_slice(&payload[at..at + rec_id_size]);
+                // An unknown id means a torn tail (or damage): nothing after it can be located.
+                let Some(&i) = by_id.get(&u64::from_le_bytes(id)) else {
+                    break;
+                };
+                at += rec_id_size;
+                let cg = &mut cgs[i];
+                let end = if cg.vlsd {
+                    let Some(len) = r_u32(&payload, at) else {
+                        break;
+                    };
+                    at.saturating_add(4).saturating_add(len as usize)
+                } else {
+                    at.saturating_add(cg.data_bytes)
+                        .saturating_add(cg.inval_bytes)
+                };
+                if end > payload.len() {
                     break;
                 }
-                for &child in &dl.links[1..] {
-                    if child != 0 {
-                        let chunk = read_data_payload(bytes, child)?;
-                        combined.extend_from_slice(&chunk);
-                    }
+                if cg.vlsd {
+                    cg.stream.extend_from_slice(&payload[at..end]);
+                } else {
+                    cg.rows.push(at);
                 }
-                cur_addr = dl.links[0];
+                at = end;
             }
-            Ok(combined)
         }
-        _ => Ok(Vec::new()),
+
+        let mut streams: HashMap<u64, Vec<u8>> = HashMap::new();
+        for cg in cgs.iter_mut().filter(|c| c.vlsd) {
+            streams.insert(cg.addr, std::mem::take(&mut cg.stream));
+        }
+        for cg in cgs.iter_mut().filter(|c| !c.vlsd) {
+            let mut channels = Vec::new();
+            collect_channels(bytes, cg.cn_first, None, cg.sep, &mut channels, 0);
+            let mut vlsd = HashMap::new();
+            for ch in channels.iter().filter(|c| c.cn_type == CN_TYPE_VLSD) {
+                let stream = match streams.get(&ch.data_addr) {
+                    Some(s) => s.clone(),
+                    None if ch.data_addr == 0 || cg.rows.is_empty() => continue,
+                    None => read_data_payload(bytes, ch.data_addr, unfinalized)?.into_owned(),
+                };
+                vlsd.insert(ch.data_addr, stream);
+            }
+            visit(&GroupRecords {
+                channels,
+                payload: &payload,
+                rows: std::mem::take(&mut cg.rows),
+                data_bytes: cg.data_bytes,
+                vlsd,
+            })?;
+        }
+
+        dg_addr = dg.links[0];
     }
+    Ok(())
 }
 
 fn decode_dz_block(data: &[u8]) -> FbResult<Vec<u8>> {
@@ -1021,7 +1245,8 @@ fn extract_channel_f64(rec: &[u8], ch: &ParsedChannel) -> Option<(f64, i64)> {
     Some((phys, raw_i64))
 }
 
-fn validate_mf4_header(bytes: &[u8]) -> FbResult<u64> {
+/// First data group address, and whether the file was never finalized.
+fn validate_mf4_header(bytes: &[u8]) -> FbResult<(u64, bool)> {
     if bytes.len() < 64 + 104 {
         return Err(FbError::Parse {
             format: "mf4".into(),
@@ -1029,7 +1254,8 @@ fn validate_mf4_header(bytes: &[u8]) -> FbResult<u64> {
             message: format!("MF4 file too short: {} bytes", bytes.len()),
         });
     }
-    if &bytes[0..8] != MDF_ID_MAGIC {
+    let unfinalized = &bytes[0..8] == MDF_UNFINALIZED_MAGIC;
+    if &bytes[0..8] != MDF_ID_MAGIC && !unfinalized {
         return Err(FbError::Parse {
             format: "mf4".into(),
             line: 0,
@@ -1044,228 +1270,182 @@ fn validate_mf4_header(bytes: &[u8]) -> FbResult<u64> {
             message: "missing ##HD header block at offset 0x40".into(),
         });
     }
-    Ok(hd.links[0])
+    Ok((hd.links[0], unfinalized))
 }
 
-/// Read raw CAN / CAN-FD frames from an ASAM MDF 4.x `.mf4` bus-logging file (`CAN_DataFrame`).
-pub fn read_mf4_can(bytes: &[u8]) -> FbResult<TraceLog> {
-    let mut dg_addr = validate_mf4_header(bytes)?;
-    let mut frames = Vec::new();
-    let mut dg_guard = 0usize;
+/// What a bus-logging channel group records, from its composition channel's standard name.
+#[derive(Clone, Copy, PartialEq)]
+enum CanGroup {
+    Data,
+    Remote,
+    Error,
+}
 
-    while dg_addr != 0 && dg_guard < MAX_MDF_LINKS_DEPTH {
-        dg_guard += 1;
-        let dg = parse_block(bytes, dg_addr)?;
-        if dg.id != b"##DG" || dg.links.len() < 3 {
-            break;
-        }
-        let next_dg = dg.links[0];
-        let cg_addr = dg.links[1];
-        let data_addr = dg.links[2];
-        let rec_id_size = dg.data.first().copied().unwrap_or(0) as usize;
-
-        if cg_addr != 0 {
-            let cg = parse_block(bytes, cg_addr)?;
-            if cg.id == b"##CG" && cg.links.len() >= 2 && cg.data.len() >= 32 {
-                let cn_first = cg.links[1];
-                let cycles = r_u64(cg.data, 8).unwrap_or(0) as usize;
-                let path_sep = match r_u16(cg.data, 18).unwrap_or(0) {
-                    0 => '.',
-                    c => char::from_u32(c as u32).unwrap_or('.'),
-                };
-                let data_bytes = r_u32(cg.data, 24).unwrap_or(0) as usize;
-                let inval_bytes = r_u32(cg.data, 28).unwrap_or(0) as usize;
-                let rec_stride = rec_id_size + data_bytes + inval_bytes;
-
-                let mut channels = Vec::new();
-                collect_channels(bytes, cn_first, None, path_sep, &mut channels, 0);
-
-                let ch_time = channels
-                    .iter()
-                    .find(|c| c.cn_type == CN_TYPE_MASTER && c.sync_type == SYNC_TYPE_TIME);
-                let ch_id = channels
-                    .iter()
-                    .find(|c| c.name == "CAN_DataFrame.ID" || c.name.ends_with(".ID"));
-                let ch_data = channels.iter().find(|c| {
-                    c.name == "CAN_DataFrame.DataBytes" || c.name.ends_with(".DataBytes")
-                });
-
-                if let (Some(ch_id), Some(ch_data)) = (ch_id, ch_data) {
-                    let ch_bus = channels.iter().find(|c| c.name.ends_with(".BusChannel"));
-                    let ch_ide = channels.iter().find(|c| c.name.ends_with(".IDE"));
-                    let ch_dir = channels.iter().find(|c| c.name.ends_with(".Dir"));
-                    let ch_edl = channels.iter().find(|c| c.name.ends_with(".EDL"));
-                    let ch_brs = channels.iter().find(|c| c.name.ends_with(".BRS"));
-                    let ch_esi = channels.iter().find(|c| c.name.ends_with(".ESI"));
-                    let ch_rtr = channels.iter().find(|c| c.name.ends_with(".RTR"));
-                    let ch_err = channels.iter().find(|c| c.name.ends_with(".ErrorFrame"));
-                    let ch_dlc = channels.iter().find(|c| c.name.ends_with(".DLC"));
-                    let ch_len = channels.iter().find(|c| c.name.ends_with(".DataLength"));
-
-                    let payload_bytes = read_data_payload(bytes, data_addr)?;
-                    if let Some(row_cap) = payload_bytes.len().checked_div(rec_stride) {
-                        let available_rows = row_cap.min(cycles);
-                        for row in 0..available_rows {
-                            let rec = &payload_bytes[row * rec_stride + rec_id_size
-                                ..row * rec_stride + rec_id_size + data_bytes];
-                            let ts_ns = ch_time
-                                .and_then(|ct| extract_channel_f64(rec, ct))
-                                .map(|(s, _)| (s.max(0.0) * 1e9).round() as u64)
-                                .unwrap_or(0);
-                            let raw_id = extract_channel_f64(rec, ch_id)
-                                .map(|(_, r)| r as u32)
-                                .unwrap_or(0);
-                            let extended = ch_ide
-                                .and_then(|c| extract_channel_f64(rec, c))
-                                .map(|(_, r)| r != 0)
-                                .unwrap_or((raw_id & 0x8000_0000) != 0);
-                            let id = raw_id & 0x1FFF_FFFF;
-                            let channel = ch_bus
-                                .and_then(|c| extract_channel_f64(rec, c))
-                                .map(|(_, r)| r as u8)
-                                .unwrap_or(0);
-                            let dir = ch_dir
-                                .and_then(|c| extract_channel_f64(rec, c))
-                                .map(|(_, r)| if r != 0 { FrameDir::Tx } else { FrameDir::Rx })
-                                .unwrap_or(FrameDir::Rx);
-                            let fd = ch_edl
-                                .and_then(|c| extract_channel_f64(rec, c))
-                                .map(|(_, r)| r != 0)
-                                .unwrap_or(false);
-                            let brs = ch_brs
-                                .and_then(|c| extract_channel_f64(rec, c))
-                                .map(|(_, r)| r != 0)
-                                .unwrap_or(false);
-                            let esi = ch_esi
-                                .and_then(|c| extract_channel_f64(rec, c))
-                                .map(|(_, r)| r != 0)
-                                .unwrap_or(false);
-                            let rtr = ch_rtr
-                                .and_then(|c| extract_channel_f64(rec, c))
-                                .map(|(_, r)| r != 0)
-                                .unwrap_or(false);
-                            let error_frame = ch_err
-                                .and_then(|c| extract_channel_f64(rec, c))
-                                .map(|(_, r)| r != 0)
-                                .unwrap_or(false);
-                            let data_len = ch_len
-                                .and_then(|c| extract_channel_f64(rec, c))
-                                .map(|(_, r)| (r as usize).min(64))
-                                .or_else(|| {
-                                    ch_dlc.and_then(|c| extract_channel_f64(rec, c)).map(
-                                        |(_, r)| BusFrame::can_fd_len_from_dlc(r as u8) as usize,
-                                    )
-                                })
-                                .unwrap_or(8);
-
-                            let byte_avail = (ch_data.bit_count / 8).min(64);
-                            let slice_end =
-                                (ch_data.byte_offset + data_len.min(byte_avail)).min(rec.len());
-                            let data_slice = if ch_data.byte_offset <= slice_end {
-                                &rec[ch_data.byte_offset..slice_end]
-                            } else {
-                                &[]
-                            };
-
-                            let mut f = if fd {
-                                BusFrame::can_fd(ts_ns, channel, id, extended, brs, data_slice)
-                            } else if extended {
-                                BusFrame::can_ext(ts_ns, channel, id, data_slice)
-                            } else {
-                                BusFrame::can(ts_ns, channel, id, data_slice)
-                            };
-                            f.esi = esi;
-                            f.rtr = rtr;
-                            f.error_frame = error_frame;
-                            f.dir = dir;
-                            if rtr {
-                                f.len = data_len as u8;
-                            }
-                            frames.push(f);
-                        }
-                    }
-                }
-            }
-        }
-
-        dg_addr = next_dg;
+fn can_group_kind(channels: &[ParsedChannel]) -> Option<CanGroup> {
+    let has = |part: &str| channels.iter().any(|c| c.name.contains(part));
+    if has("CAN_DataFrame") {
+        Some(CanGroup::Data)
+    } else if has("CAN_RemoteFrame") {
+        Some(CanGroup::Remote)
+    } else if has("CAN_ErrorFrame") {
+        Some(CanGroup::Error)
+    } else if ["LIN_", "FLX_", "ETH_", "MOST_"].iter().any(|p| has(p)) {
+        None
+    } else {
+        // Loggers that skip the ASAM names but keep the member names.
+        (has(".ID") && has(".DataBytes")).then_some(CanGroup::Data)
     }
+}
 
+/// Read raw CAN / CAN-FD frames from an ASAM MDF 4.x `.mf4` bus-logging file: data, remote and
+/// error frame groups, sorted or unsorted, finalized or not, merged in time order.
+///
+/// A file with no CAN bus-logging group is an error rather than an empty trace.
+pub fn read_mf4_can(bytes: &[u8]) -> FbResult<TraceLog> {
+    let mut frames: Vec<BusFrame> = Vec::new();
+    let mut can_groups = 0usize;
+    let mut other_channels = 0usize;
+
+    for_each_group(bytes, |g| {
+        let Some(kind) = can_group_kind(&g.channels) else {
+            other_channels += g
+                .channels
+                .iter()
+                .filter(|c| c.cn_type == CN_TYPE_VALUE)
+                .count();
+            return Ok(());
+        };
+        can_groups += 1;
+        let member = |name: &str| g.channels.iter().find(|c| c.name.ends_with(name));
+        let ch_time = g.time_channel();
+        let ch_id = member(".ID");
+        let ch_data = member(".DataBytes");
+        let ch_bus = member(".BusChannel");
+        let ch_ide = member(".IDE");
+        let ch_dir = member(".Dir");
+        let ch_edl = member(".EDL");
+        let ch_brs = member(".BRS");
+        let ch_esi = member(".ESI");
+        let ch_rtr = member(".RTR");
+        let ch_err = member(".ErrorFrame");
+        let ch_dlc = member(".DLC");
+        let ch_len = member(".DataLength");
+        if kind != CanGroup::Error && ch_id.is_none() {
+            return Ok(());
+        }
+
+        frames.reserve(g.rows.len());
+        for (row, &start) in g.rows.iter().enumerate() {
+            let rec = g.record(start);
+            let raw = |ch: Option<&ParsedChannel>| {
+                let c = ch?;
+                if c.cn_type == CN_TYPE_VIRTUAL {
+                    // No bits in the record: the value is the conversion of the record index
+                    // (older CANedge firmware stores constants such as BusChannel and IDE so).
+                    let (p1, p2) = c.linear_conv.unwrap_or((0.0, 1.0));
+                    return Some((p1 + p2 * row as f64) as i64);
+                }
+                extract_channel_f64(rec, c).map(|(_, r)| r)
+            };
+            let flag = |ch: Option<&ParsedChannel>| raw(ch).is_some_and(|r| r != 0);
+
+            let ts_ns = ch_time
+                .and_then(|ct| extract_channel_f64(rec, ct))
+                .map(|(s, _)| (s.max(0.0) * 1e9).round() as u64)
+                .unwrap_or(0);
+            let raw_id = raw(ch_id).unwrap_or(0) as u32;
+            let extended = raw(ch_ide).map_or((raw_id & 0x8000_0000) != 0, |r| r != 0);
+            let id = raw_id & 0x1FFF_FFFF;
+            let channel = raw(ch_bus).unwrap_or(0) as u8;
+            let rtr = kind == CanGroup::Remote || flag(ch_rtr);
+            let data_len = raw(ch_len)
+                .map(|r| (r as usize).min(64))
+                .or_else(|| raw(ch_dlc).map(|r| BusFrame::can_fd_len_from_dlc(r as u8) as usize));
+
+            let data: &[u8] = match ch_data {
+                Some(c) if c.cn_type == CN_TYPE_VLSD => g.vlsd_bytes(c, rec).ok_or_else(|| {
+                    mf4_err(format!(
+                        "frame {} points at data bytes that are not in the file",
+                        frames.len() + 1
+                    ))
+                })?,
+                Some(c) => rec
+                    .get(c.byte_offset..)
+                    .map_or(&[], |d| &d[..d.len().min(c.bit_count / 8)]),
+                None => &[],
+            };
+            let want = data_len.unwrap_or(if ch_data.is_some() { 8 } else { 0 });
+            let data = &data[..data.len().min(want).min(64)];
+
+            let mut f = if flag(ch_edl) {
+                BusFrame::can_fd(ts_ns, channel, id, extended, flag(ch_brs), data)
+            } else if extended {
+                BusFrame::can_ext(ts_ns, channel, id, data)
+            } else {
+                BusFrame::can(ts_ns, channel, id, data)
+            };
+            f.esi = flag(ch_esi);
+            f.rtr = rtr;
+            f.error_frame = kind == CanGroup::Error || flag(ch_err);
+            f.dir = if flag(ch_dir) {
+                FrameDir::Tx
+            } else {
+                FrameDir::Rx
+            };
+            if rtr {
+                f.len = want.min(64) as u8;
+            }
+            frames.push(f);
+        }
+        Ok(())
+    })?;
+
+    if can_groups == 0 {
+        return Err(mf4_err(if other_channels > 0 {
+            format!(
+                "no raw CAN frames in this file: it holds {other_channels} measured or decoded channels. Fieldbench reads MF4 bus logs (CAN_DataFrame groups)"
+            )
+        } else {
+            "no raw CAN frames in this file".to_string()
+        }));
+    }
+    if can_groups > 1 {
+        frames.sort_by_key(|f| f.timestamp_ns);
+    }
     Ok(TraceLog::from_frames("mf4", frames))
 }
 
 /// Read decoded physical signal channels from any ASAM MDF 4.x `.mf4` file.
 pub fn read_mf4_signals(bytes: &[u8]) -> FbResult<Vec<SignalSeries>> {
-    let mut dg_addr = validate_mf4_header(bytes)?;
     let mut out = Vec::new();
-    let mut dg_guard = 0usize;
-
-    while dg_addr != 0 && dg_guard < MAX_MDF_LINKS_DEPTH {
-        dg_guard += 1;
-        let dg = parse_block(bytes, dg_addr)?;
-        if dg.id != b"##DG" || dg.links.len() < 3 {
-            break;
+    for_each_group(bytes, |g| {
+        let ch_time = g.time_channel();
+        let value_channels: Vec<&ParsedChannel> = g
+            .channels
+            .iter()
+            .filter(|c| c.cn_type == CN_TYPE_VALUE && c.data_type <= DT_REAL_BE && c.bit_count > 0)
+            .collect();
+        if value_channels.is_empty() || g.data_bytes == 0 {
+            return Ok(());
         }
-        let next_dg = dg.links[0];
-        let cg_addr = dg.links[1];
-        let data_addr = dg.links[2];
-        let rec_id_size = dg.data.first().copied().unwrap_or(0) as usize;
-
-        if cg_addr != 0 {
-            let cg = parse_block(bytes, cg_addr)?;
-            if cg.id == b"##CG" && cg.links.len() >= 2 && cg.data.len() >= 32 {
-                let cn_first = cg.links[1];
-                let cycles = r_u64(cg.data, 8).unwrap_or(0) as usize;
-                let path_sep = match r_u16(cg.data, 18).unwrap_or(0) {
-                    0 => '.',
-                    c => char::from_u32(c as u32).unwrap_or('.'),
-                };
-                let data_bytes = r_u32(cg.data, 24).unwrap_or(0) as usize;
-                let inval_bytes = r_u32(cg.data, 28).unwrap_or(0) as usize;
-                let rec_stride = rec_id_size + data_bytes + inval_bytes;
-
-                let mut channels = Vec::new();
-                collect_channels(bytes, cn_first, None, path_sep, &mut channels, 0);
-
-                let ch_time = channels
-                    .iter()
-                    .find(|c| c.cn_type == CN_TYPE_MASTER && c.sync_type == SYNC_TYPE_TIME);
-                let value_channels: Vec<&ParsedChannel> = channels
-                    .iter()
-                    .filter(|c| {
-                        c.cn_type == CN_TYPE_VALUE && c.data_type <= DT_REAL_BE && c.bit_count > 0
-                    })
-                    .collect();
-
-                if !value_channels.is_empty() && rec_stride > 0 {
-                    let payload_bytes = read_data_payload(bytes, data_addr)?;
-                    let available_rows = (payload_bytes.len() / rec_stride).min(cycles);
-                    let mut series_vec: Vec<SignalSeries> = value_channels
-                        .iter()
-                        .map(|c| SignalSeries::new(c.name.clone(), c.unit.clone()))
-                        .collect();
-
-                    for row in 0..available_rows {
-                        let rec = &payload_bytes[row * rec_stride + rec_id_size
-                            ..row * rec_stride + rec_id_size + data_bytes];
-                        let ts_ns = ch_time
-                            .and_then(|ct| extract_channel_f64(rec, ct))
-                            .map(|(s, _)| (s.max(0.0) * 1e9).round() as u64)
-                            .unwrap_or(row as u64);
-                        for (ci, ch) in value_channels.iter().enumerate() {
-                            if let Some((phys, raw)) = extract_channel_f64(rec, ch) {
-                                series_vec[ci].push(ts_ns, phys, raw);
-                            }
-                        }
-                    }
-
-                    out.extend(series_vec);
+        let mut series_vec: Vec<SignalSeries> = value_channels
+            .iter()
+            .map(|c| SignalSeries::new(c.name.clone(), c.unit.clone()))
+            .collect();
+        for (row, &start) in g.rows.iter().enumerate() {
+            let rec = g.record(start);
+            let ts_ns = ch_time
+                .and_then(|ct| extract_channel_f64(rec, ct))
+                .map(|(s, _)| (s.max(0.0) * 1e9).round() as u64)
+                .unwrap_or(row as u64);
+            for (ci, ch) in value_channels.iter().enumerate() {
+                if let Some((phys, raw)) = extract_channel_f64(rec, ch) {
+                    series_vec[ci].push(ts_ns, phys, raw);
                 }
             }
         }
-
-        dg_addr = next_dg;
-    }
-
+        out.extend(series_vec);
+        Ok(())
+    })?;
     Ok(out)
 }

@@ -151,6 +151,10 @@ impl FieldbenchWasm {
         to_json_infallible(&self.inner.get_trace_page(offset, limit, filter_json))
     }
 
+    pub fn get_trace_summary(&self) -> String {
+        to_json_infallible(&self.inner.get_trace_summary())
+    }
+
     pub fn get_signal_catalog(&self) -> String {
         to_json_infallible(&self.inner.get_signal_catalog())
     }

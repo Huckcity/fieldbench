@@ -29,6 +29,9 @@ export const state = {
   fbsSource: "",
   caplSource: "",
   activeScenario: "normal",
+  // Names of the user's own files; empty while the EV-600 demo is showing.
+  schemaFile: "",
+  traceFile: "",
 
   // Oscilloscope & Trace view state
   selectedSignals: [...DEFAULT_SCOPE_SIGNALS],
@@ -171,7 +174,13 @@ export function ensureValidSelectedSignals() {
     }
   }
   if (state.selectedSignals.length === 0) {
-    state.selectedSignals = state.signalCatalog.slice(0, 4).map((s) => s.path);
+    // Signals that move, before constants and the counters and checksums every frame carries.
+    const housekeeping = /(checksum|chksum|crc|counter|cntr|alive|reserved|unused)/i;
+    const rank = (s) => (Number(s.max) > Number(s.min) ? 0 : 2) + (housekeeping.test(s.signal_name) ? 1 : 0);
+    state.selectedSignals = [...state.signalCatalog]
+      .sort((a, b) => rank(a) - rank(b))
+      .slice(0, 4)
+      .map((s) => s.path);
   }
 }
 

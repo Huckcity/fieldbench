@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="../app.css">
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"06995c55049c44a690db2415803dc9a5"}'></script>
   <script defer src="/js/err.js"></script>
+  <script type="module" src="/js/open_file.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -30,7 +31,7 @@
           <span class="bus-stencil hide-mobile">BINARY LOGS · BLF · MF4 · ASC · TRC · CANDUMP · PCAPNG</span>
         </div>
         <div class="bus-strip-right">
-          <a class="btn btn-sm btn-primary" href="../?tab=trace">Open Oscilloscope &amp; Trace Viewer →</a>
+          <a class="btn btn-sm" href="../?tab=trace">Open the workbench →</a>
         </div>
       </div>
     </header>
@@ -43,10 +44,16 @@
         </div>
         <h1>Open binary Vector BLF and ASAM MF4 logs in your browser — no upload, no Windows VM.</h1>
         <p>
-          Drop a compressed Vector <code>.blf</code> (Classic CAN &amp; 64-byte CAN-FD), ASAM MDF 4.10 <code>.mf4</code> (<code>##DT</code>/<code>##DZ</code>), Vector <code>.asc</code>, PEAK <code>.trc</code>, Linux <code>candump</code>, or <code>.pcapng</code> capture alongside your <code>.dbc</code> or <code>.arxml</code>. Plot up to 5 decoded channels with dual measurement cursors (Δt / Hz / Δy), inspect AUTOSAR E2E CRC health per frame, and export decoded CSV or ASC free.
+          Drop a compressed Vector <code>.blf</code> (Classic CAN &amp; 64-byte CAN-FD), ASAM MDF 4 <code>.mf4</code> bus logs (including CANedge files that were never finalized), Vector <code>.asc</code>, PEAK <code>.trc</code>, Linux <code>candump</code>, or <code>.pcapng</code> capture alongside your <code>.dbc</code> or <code>.arxml</code>. Plot up to 5 decoded channels with dual measurement cursors (Δt / Hz / Δy), inspect AUTOSAR E2E CRC health per frame, and export decoded CSV or ASC free.
         </p>
+        <label class="open-file" id="open-file-box" for="open-file-input">
+          <input type="file" id="open-file-input" class="open-file-input" multiple accept=".blf,.mf4,.mdf,.asc,.trc,.log,.pcapng,.csv,.jsonl,.dbc,.arxml,.kcd,.sym">
+          <span class="open-file-title">Drop a log here, with its DBC if you have one</span>
+          <span class="open-file-sub" id="open-file-status">BLF, MF4, ASC, TRC, candump, PCAPNG or CSV. Files open in this browser and are never uploaded.</span>
+          <span class="btn btn-primary" aria-hidden="true">Choose files</span>
+        </label>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="../?tab=trace">Launch Trace &amp; Oscilloscope</a>
+          <a class="btn" href="../?tab=trace">Try it with a sample capture</a>
           <a class="btn" href="https://github.com/Huckcity/fieldbench/releases/latest" target="_blank" rel="noopener noreferrer">Download Native CLI (Multi-GB Files) ↗</a>
           <a class="btn" href="../#ov-pricing-section">Pro BLF/MF4 Export ($490/yr)</a>
         </div>

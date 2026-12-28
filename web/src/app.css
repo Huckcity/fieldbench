@@ -1715,3 +1715,28 @@ code, pre, .mono, .num {
     display: none;
   }
 }
+
+/* Guide pages: open your own file (the whole box is the control) */
+.open-file {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 20px;
+  margin: 18px 0 16px;
+  padding: 22px 24px;
+  border: 1px dashed var(--accent-amber);
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.06);
+  cursor: pointer;
+}
+.open-file .btn { grid-column: 2; grid-row: 1 / span 2; }
+.open-file:hover,
+.open-file.is-over { background: rgba(245, 158, 11, 0.14); }
+.open-file:focus-within { outline: 2px solid var(--accent-amber); outline-offset: 2px; }
+.open-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.open-file-title { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--ink-primary); }
+.open-file-sub { font-size: 14px; color: var(--ink-muted); }
+@media (max-width: 640px) {
+  .open-file { grid-template-columns: 1fr; padding: 18px; }
+  .open-file .btn { grid-column: 1; grid-row: auto; margin-top: 10px; justify-self: start; }
+}

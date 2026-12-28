@@ -1129,3 +1129,58 @@ fn test_diff_against_baseline_requires_baseline() {
     let err = session.diff_against_baseline().unwrap_err();
     assert!(err.to_string().contains("no baseline trace set"));
 }
+
+#[test]
+fn user_capture_replaces_the_demo_and_starts_at_zero() {
+    let mut session = FieldbenchSession::new();
+    session.load_ev600_demo().unwrap();
+    // 0x100 is VCU_DriveCmd in the demo; in this capture it is something else.
+    let log = "(1766900000.000000) can0 100#0011223344556677\n\
+               (1766900001.500000) can0 100#1011223344556677\n";
+    let res = session
+        .load_trace_bytes("mine.log", log.as_bytes())
+        .unwrap();
+
+    assert_eq!(res.trace_summary.start_ns, 1_766_900_000_000_000_000);
+    assert_eq!(res.trace_summary.duration_ns, 1_500_000_000);
+    assert_eq!(session.trace.frames[0].timestamp_ns, 0);
+    assert!(res.signal_catalog.is_empty(), "demo names on a user's log");
+    assert!(session.last_suite_report.is_none());
+    assert!(!res.trace_summary.has_baseline);
+
+    // Its own DBC decodes it, and the waveform covers the window the oscilloscope asks for.
+    let dbc = "VERSION \"\"\nBU_: A\nBO_ 256 Mine: 8 A\n SG_ Level : 0|8@1+ (1,0) [0|255] \"\" A\n";
+    session.load_schema("mine.dbc", dbc).unwrap();
+    assert_eq!(session.trace.frames.len(), 2);
+    let wave = session
+        .get_waveform("Mine.Level", 0, 1_500_000_000, 16)
+        .unwrap();
+    assert!(!wave.buckets.is_empty());
+
+    // Exports carry the log's own clock.
+    let out = String::from_utf8(session.export_trace_bytes("candump").unwrap()).unwrap();
+    assert!(out.contains("(1766900000.000000)"), "{out}");
+    assert!(out.contains("(1766900001.500000)"), "{out}");
+}
+
+#[test]
+fn user_database_drops_the_demo_trace() {
+    let mut session = FieldbenchSession::new();
+    session.load_ev600_demo().unwrap();
+    let dbc = "VERSION \"\"\nBU_: A\nBO_ 256 Mine: 8 A\n SG_ Level : 0|8@1+ (1,0) [0|255] \"\" A\n";
+    session.load_schema("mine.dbc", dbc).unwrap();
+    assert_eq!(session.get_trace_summary().frame_count, 0);
+    assert!(session.last_suite_report.is_none());
+}
+
+#[test]
+fn capture_without_frames_is_an_error() {
+    let mut session = FieldbenchSession::new();
+    let demo = session.load_ev600_demo().unwrap();
+    assert!(session.load_trace_bytes("empty.log", b"\n").is_err());
+    assert_eq!(
+        session.get_trace_summary().frame_count,
+        demo.trace_summary.frame_count,
+        "a failed load must leave the current trace alone"
+    );
+}

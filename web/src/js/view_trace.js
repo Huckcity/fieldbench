@@ -171,6 +171,16 @@ export function initTraceView(root, actions) {
     return maxNs;
   }
 
+  /** What t = 0 means in the user's log: a wall-clock time, or an offset. */
+  function logStartLabel() {
+    const start = Number(state.traceSummary?.start_ns || 0);
+    if (start === 0) return "";
+    const isUnixTime = start > 946_684_800e9; // 2000-01-01
+    return isUnixTime
+      ? ` · t = 0 at ${new Date(start / 1e6).toISOString().replace("T", " ").slice(0, 19)} UTC`
+      : ` · t = 0 at ${fmtSec(start, 3)} in the log`;
+  }
+
   function getEffectiveWindow() {
     const full = getFullDurationNs();
     const startNs = state.scopeRange.endNs > 0 ? Math.max(0, state.scopeRange.startNs) : 0;
@@ -205,6 +215,12 @@ export function initTraceView(root, actions) {
     },
   });
 
+  function noSignalsReason() {
+    if (!state.traceSummary?.frame_count) return "No capture loaded. Open a BLF, MF4, ASC, TRC or candump log.";
+    if (!state.schemaOverview?.messages?.length) return "Raw frames only. Load the DBC for this bus to decode and plot its signals.";
+    return `None of the CAN IDs in this capture are in ${esc(state.schemaFile || "the active database")}. Load the DBC for this bus.`;
+  }
+
   function renderSignalControls() {
     ensureValidSelectedSignals();
     addSelect.innerHTML = state.signalCatalog
@@ -212,7 +228,10 @@ export function initTraceView(root, actions) {
       .join("");
 
     chipsEl.innerHTML = state.selectedSignals.length === 0
-      ? `<span class="mono muted" style="font-size:11.5px;">No signals plotted — choose a signal above and click + Plot.</span>`
+      ? state.signalCatalog.length > 0
+        ? `<span class="mono muted" style="font-size:11.5px;">No signals plotted. Choose a signal above and click + Plot.</span>`
+        : `<span class="mono" style="font-size:12px;">${noSignalsReason()}</span>
+           <button type="button" class="btn btn-xs btn-primary" data-load-dbc>Load DBC / ARXML</button>`
       : state.selectedSignals
           .map((path, idx) => {
             const color = SCOPE_COLORS[idx % SCOPE_COLORS.length];
@@ -230,6 +249,7 @@ export function initTraceView(root, actions) {
           })
           .join("");
 
+    chipsEl.querySelector("button[data-load-dbc]")?.addEventListener("click", () => actions.triggerFilePicker());
     chipsEl.querySelectorAll("button[data-remove-sig]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.removeSig;
@@ -287,7 +307,7 @@ export function initTraceView(root, actions) {
     if (!state.engine) return;
     ensureValidSelectedSignals();
     const { startNs, endNs } = getEffectiveWindow();
-    windowLabel.textContent = `${fmtSec(startNs, 3)} – ${fmtSec(endNs, 3)}`;
+    windowLabel.textContent = `${fmtSec(startNs, 3)} – ${fmtSec(endNs, 3)}${logStartLabel()}`;
 
     const waveforms = [];
     for (const path of state.selectedSignals) {
@@ -312,7 +332,7 @@ export function initTraceView(root, actions) {
   function renderInlineMatrix() {
     if (!state.engine || !state.schemaOverview) return;
     const msgs = state.schemaOverview.messages || [];
-    const msg = msgs.find((m) => m.id === state.selectedTraceMsgId) || msgs[0] || null;
+    const msg = msgs.find((m) => m.id === state.selectedTraceMsgId) || (state.traceFile ? null : msgs[0]) || null;
     if (!msg) {
       renderBitMatrix(inlineMatrixEl, { layout: null });
       return;

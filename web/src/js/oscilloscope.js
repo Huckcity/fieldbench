@@ -137,7 +137,7 @@ function drawOscilloscopeScene(canvas, opts) {
     ctx.fillStyle = "#9AA8B8";
     ctx.font = '12px "JetBrains Mono", monospace';
     ctx.textAlign = "center";
-    ctx.fillText("Select signals above to plot waveforms", pad.left + plotW / 2, pad.top + plotH / 2);
+    ctx.fillText("No signals to plot", pad.left + plotW / 2, pad.top + plotH / 2);
     return;
   }
 

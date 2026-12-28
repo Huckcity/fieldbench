@@ -22,6 +22,7 @@ import { initSchemaView } from "./view_schema.js";
 import { initSimView } from "./view_sim.js";
 import { initStlView } from "./view_stl.js";
 import { initTraceView } from "./view_trace.js";
+import { takeHandedOverFiles } from "./handover.js";
 import { FieldbenchEngine, fmtInt } from "./wasm_bridge.js";
 
 const SCHEMA_EXTS = new Set(["dbc", "kcd", "sym", "arxml", "ldf", "odx", "cdd", "json"]);
@@ -38,7 +39,10 @@ function updateBusStrip() {
   const stencil = document.getElementById("bus-stencil");
 
   const db = state.dbSummary;
-  if (db) {
+  const own = [state.schemaFile, state.traceFile].filter(Boolean);
+  if (own.length > 0) {
+    stencil.textContent = own.join(" · ");
+  } else if (db) {
     const nomK = Math.round((db.nominal_bitrate || 500000) / 1000);
     const dataM = db.data_bitrate ? `/${Math.round(db.data_bitrate / 1000000)}M` : "";
     const proto = db.data_bitrate ? "CAN-FD" : "CAN 2.0";
@@ -116,23 +120,53 @@ function applyLicenseKey(key, persist = true) {
   return res;
 }
 
+/** Refresh every view after the user's own database or capture replaced something. */
+function adoptUserData() {
+  state.schemaOverview = state.engine.getSchemaOverview();
+  state.dbSummary = state.schemaOverview.db_summary;
+  state.traceSummary = state.engine.getTraceSummary();
+  state.signalCatalog = state.engine.getSignalCatalog();
+  state.suiteReport = null;
+  state.scopeRange = { startNs: 0, endNs: 0 };
+  state.cursorA = null;
+  state.cursorB = null;
+  state.traceOffset = 0;
+  const msgs = state.schemaOverview.messages || [];
+  if (!msgs.some((m) => m.id === state.selectedSchemaMsgId)) {
+    state.selectedSchemaMsgId = msgs[0]?.id ?? 0;
+  }
+  state.selectedTraceMsgId = state.engine.getTracePage(0, 1).rows[0]?.id ?? state.selectedSchemaMsgId;
+  ensureValidSelectedSignals();
+  emit("data-updated");
+  updateBusStrip();
+}
+
+const fileExt = (name) => (name.split(".").pop() || "").toLowerCase();
+
+/** Open one file, or a database and a capture dropped together (database first). */
+async function handleFiles(files) {
+  const list = [...files].sort(
+    (a, b) => Number(SCHEMA_EXTS.has(fileExt(b.name))) - Number(SCHEMA_EXTS.has(fileExt(a.name)))
+  );
+  for (const file of list) await handleFileUpload(file);
+}
+
 async function handleFileUpload(file) {
   if (!file || !state.engine) return;
-  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  const ext = fileExt(file.name);
 
   try {
     if (SCHEMA_EXTS.has(ext)) {
       const text = await file.text();
       const ov = state.engine.loadSchema(file.name, text);
-      state.schemaOverview = ov;
-      state.dbSummary = ov.db_summary;
-      state.signalCatalog = state.engine.getSignalCatalog();
+      state.schemaFile = file.name;
       state.selectedSchemaMsgId = ov.messages?.[0]?.id ?? 0;
-      ensureValidSelectedSignals();
-      emit("data-updated");
-      updateBusStrip();
-      setActiveTab("schema");
-      notify(`Loaded schema ${file.name} (${ov.db_summary.message_count} msgs, ${ov.db_summary.signal_count} signals).`, "ok");
+      adoptUserData();
+      setActiveTab(state.traceFile ? "trace" : "schema");
+      const decoded = state.traceFile
+        ? ` ${fmtInt(state.signalCatalog.length)} of its signals are in ${state.traceFile}.`
+        : "";
+      notify(`Loaded ${file.name} (${ov.db_summary.message_count} messages, ${ov.db_summary.signal_count} signals).${decoded}`, "ok");
       return;
     }
 
@@ -141,25 +175,23 @@ async function handleFileUpload(file) {
       const res = state.engine.loadTraceBytes(file.name, buf);
       const frameCount = Number(res.trace_summary?.frame_count || 0);
       const hasUnlimited = Boolean(state.licenseStatus?.valid && state.licenseStatus?.features?.includes("unlimited_trace"));
+      state.traceFile = file.name;
+      state.activeScenario = file.name.replace(/\.[^.]+$/, "");
+      adoptUserData();
+      setActiveTab("trace");
+      notify(
+        state.signalCatalog.length > 0
+          ? `Loaded ${file.name}: ${fmtInt(frameCount)} frames, ${fmtInt(state.signalCatalog.length)} signals decoded.`
+          : `Loaded ${file.name}: ${fmtInt(frameCount)} frames. Load its DBC to decode and plot signals.`,
+        "ok"
+      );
       if (frameCount > 100_000 && !hasUnlimited) {
         notify(
-          `Loaded ${file.name} (${fmtInt(frameCount)} frames). Commercial CLI & >100k frame traces require Pro ($490/yr).`,
+          `${file.name} has ${fmtInt(frameCount)} frames. Commercial use of traces over 100,000 frames needs Pro ($490/yr).`,
           "warn",
           5200
         );
       }
-      state.traceSummary = res.trace_summary;
-      state.signalCatalog = res.signal_catalog || [];
-      state.scopeRange = { startNs: 0, endNs: 0 };
-      state.cursorA = null;
-      state.cursorB = null;
-      state.traceOffset = 0;
-      state.activeScenario = file.name;
-      ensureValidSelectedSignals();
-      emit("data-updated");
-      updateBusStrip();
-      setActiveTab("trace");
-      notify(`Loaded ${file.name} locally in WASM (${fmtInt(frameCount)} frames, ${res.trace_summary.source_format} — zero upload).`, "ok");
       return;
     }
 
@@ -237,6 +269,8 @@ async function boot() {
     },
     reloadEv600Demo() {
       const snap = state.engine.loadEv600Demo();
+      state.schemaFile = "";
+      state.traceFile = "";
       state.dbSummary = snap.db_summary;
       state.traceSummary = snap.trace_summary;
       state.signalCatalog = snap.signal_catalog || [];
@@ -259,6 +293,8 @@ async function boot() {
     runScenario(scenario, durationMs = 6000, seed = 42) {
       try {
         const res = state.engine.runEv600Scenario(scenario, durationMs, seed);
+        state.schemaFile = "";
+        state.traceFile = "";
         state.traceSummary = res.trace_summary;
         state.signalCatalog = res.signal_catalog || [];
         state.suiteReport = res.suite_report;
@@ -360,6 +396,8 @@ async function boot() {
   } else if (urlTab) {
     setActiveTab(urlTab);
   }
+  const handedOver = await takeHandedOverFiles();
+  if (handedOver.length > 0) await handleFiles(handedOver);
 
   // Wire top strip & navigation buttons
   document.getElementById("brand-home-btn")?.addEventListener("click", () => setActiveTab("overview"));
@@ -379,9 +417,7 @@ async function boot() {
 
   // File picker & universal drag-and-drop
   fileInput.addEventListener("change", () => {
-    if (fileInput.files && fileInput.files[0]) {
-      handleFileUpload(fileInput.files[0]);
-    }
+    if (fileInput.files?.length) handleFiles(fileInput.files);
   });
 
   let dragDepth = 0;
@@ -405,8 +441,7 @@ async function boot() {
     e.preventDefault();
     dragDepth = 0;
     dropOverlay.hidden = true;
-    const f = e.dataTransfer?.files?.[0];
-    if (f) handleFileUpload(f);
+    if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files);
   });
 
   // License Modal bindings
