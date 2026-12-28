@@ -29,6 +29,7 @@ const OBJ_CAN_ERROR_EXT: u32 = 73;
 const OBJ_CAN_MESSAGE2: u32 = 86;
 const OBJ_CAN_FD_MESSAGE: u32 = 100;
 const OBJ_CAN_FD_MESSAGE_64: u32 = 101;
+const OBJ_CAN_FD_ERROR_64: u32 = 104;
 
 const COMP_NONE: u16 = 0;
 const COMP_ZLIB: u16 = 2;
@@ -460,6 +461,16 @@ fn parse_container_objects(data: &[u8], start_epoch_ns: u64, frames: &mut Vec<Bu
                 } else {
                     BusFrame::can(timestamp_ns, ch, id, &body[24..24 + dlc as usize])
                 };
+                f.error_frame = true;
+                frames.push(f);
+            }
+            OBJ_CAN_FD_ERROR_64 if body.len() >= 44 => {
+                let ch = body[0].saturating_sub(1);
+                let raw_id = read_u32_le(body, 12).unwrap_or(0);
+                let data = &body[44..body.len().min(44 + usize::from(body[2].min(64)))];
+                let extended = (raw_id & CAN_MSG_EXT) != 0;
+                let id = raw_id & 0x1FFF_FFFF;
+                let mut f = BusFrame::can_fd(timestamp_ns, ch, id, extended, false, data);
                 f.error_frame = true;
                 frames.push(f);
             }

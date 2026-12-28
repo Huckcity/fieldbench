@@ -69,7 +69,7 @@ export function renderBitMatrix(container, opts) {
   if (!container) return;
 
   if (!layout) {
-    container.innerHTML = `<div class="muted mono" style="padding:10px;">Select a CAN message to inspect its wire bit layout.</div>`;
+    container.innerHTML = `<div class="muted mono" style="padding:10px;">Pick a message that your DBC defines to see its bit layout.</div>`;
     return;
   }
 

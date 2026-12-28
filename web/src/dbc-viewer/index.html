@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="../app.css">
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"06995c55049c44a690db2415803dc9a5"}'></script>
   <script defer src="/js/err.js"></script>
+  <script type="module" src="/js/open_file.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -30,7 +31,7 @@
           <span class="bus-stencil hide-mobile">SCHEMA STUDIO · DBC · ARXML · KCD · SYM · LDF · J1939</span>
         </div>
         <div class="bus-strip-right">
-          <a class="btn btn-sm btn-primary" href="../?tab=schema">Open Live DBC Viewer →</a>
+          <a class="btn btn-sm" href="../?tab=schema">Open the workbench →</a>
         </div>
       </div>
     </header>
@@ -45,8 +46,14 @@
         <p>
           Drop your confidential <code>.dbc</code>, <code>.arxml</code>, <code>.kcd</code>, <code>.sym</code>, <code>.ldf</code>, or <code>.odx</code> file directly into Fieldbench's local WebAssembly engine. Your schema never leaves your browser tab — inspect Intel/Motorola MSB/LSB spans, catch signal bit overlaps before flashing hardware, and compute Tindell-Davis worst-case response times in milliseconds.
         </p>
+        <label class="open-file" id="open-file-box" for="open-file-input">
+          <input type="file" id="open-file-input" class="open-file-input" multiple accept=".dbc,.arxml,.kcd,.sym,.ldf,.odx,.cdd,.json">
+          <span class="open-file-title">Drop a DBC here, or choose one</span>
+          <span class="open-file-sub" id="open-file-status">DBC, ARXML, KCD, SYM, LDF or ODX. It opens in this browser and is never uploaded.</span>
+          <span class="btn btn-primary" aria-hidden="true">Choose file</span>
+        </label>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="../?tab=schema">Launch DBC Bit-Matrix Studio</a>
+          <a class="btn" href="../?tab=schema">Try it with a sample database</a>
           <a class="btn" href="https://github.com/Huckcity/fieldbench/releases/latest" target="_blank" rel="noopener noreferrer">Download CLI Linter (Free) ↗</a>
           <a class="btn" href="../#ov-pricing-section">Compare Plans</a>
         </div>

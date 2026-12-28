@@ -51,7 +51,7 @@ pub fn detect_log_format(filename_hint: Option<&str>, bytes: &[u8]) -> Option<Lo
     if bytes.len() >= 4 && &bytes[0..4] == b"LOGG" {
         return Some(LogFormat::Blf);
     }
-    if bytes.len() >= 8 && &bytes[0..8] == b"MDF     " {
+    if bytes.starts_with(b"MDF     ") || bytes.starts_with(b"UnFinMF ") {
         return Some(LogFormat::Mf4);
     }
     if bytes.len() >= 12

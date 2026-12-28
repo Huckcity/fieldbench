@@ -98,6 +98,8 @@ pub struct SchemaOverview {
 pub struct TraceSummary {
     pub source_format: String,
     pub frame_count: usize,
+    /// Log time of the first frame; every other time in the session is relative to it.
+    pub start_ns: u64,
     pub duration_ns: u64,
     pub duration_ms: f64,
     pub channels: Vec<u8>,

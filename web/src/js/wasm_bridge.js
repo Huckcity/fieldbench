@@ -137,6 +137,10 @@ export class FieldbenchEngine {
     return JSON.parse(this.raw.get_trace_page(offset, limit, JSON.stringify(filterObj || {})));
   }
 
+  getTraceSummary() {
+    return JSON.parse(this.raw.get_trace_summary());
+  }
+
   getSignalCatalog() {
     return JSON.parse(this.raw.get_signal_catalog());
   }

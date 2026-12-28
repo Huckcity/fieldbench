@@ -43,71 +43,236 @@ pub fn write_frames_csv(frames: &[BusFrame]) -> String {
     out
 }
 
-/// Read raw CAN / CAN-FD frames from Fieldbench frame CSV format.
+/// Column positions of a raw-frame CSV, resolved from its header row.
+struct FrameColumns {
+    time: usize,
+    /// Nanoseconds per unit of the time column.
+    time_scale: TimeUnit,
+    id: usize,
+    channel: Option<usize>,
+    extended: Option<usize>,
+    fd: Option<usize>,
+    brs: Option<usize>,
+    esi: Option<usize>,
+    rtr: Option<usize>,
+    error: Option<usize>,
+    dir: Option<usize>,
+    len: Option<usize>,
+    payload: Payload,
+}
+
+#[derive(Clone, Copy)]
+enum TimeUnit {
+    Nanoseconds,
+    Microseconds,
+    Seconds,
+}
+
+#[derive(Clone, Copy)]
+enum Payload {
+    /// One column of hex pairs.
+    Hex(usize),
+    /// One column of base64 (python-can's `can.CSVWriter`).
+    Base64(usize),
+    /// One column per byte, D1 onwards (SavvyCAN).
+    PerByte(usize),
+}
+
+impl FrameColumns {
+    /// Recognize Fieldbench, python-can and SavvyCAN headers.
+    fn from_header(line: &str) -> Option<Self> {
+        let names: Vec<String> = line
+            .trim_start_matches('\u{feff}')
+            .split(',')
+            .map(|c| c.trim().to_ascii_lowercase())
+            .collect();
+        let at = |name: &str| names.iter().position(|n| n == name);
+        if let (Some(time), Some(id), Some(data)) =
+            (at("timestamp_ns"), at("id_hex"), at("data_hex"))
+        {
+            return Some(Self {
+                time,
+                time_scale: TimeUnit::Nanoseconds,
+                id,
+                channel: at("channel"),
+                extended: at("extended"),
+                fd: at("fd"),
+                brs: at("brs"),
+                esi: at("esi"),
+                rtr: at("rtr"),
+                error: at("error"),
+                dir: at("dir"),
+                len: at("len"),
+                payload: Payload::Hex(data),
+            });
+        }
+        if let (Some(time), Some(id), Some(data)) =
+            (at("timestamp"), at("arbitration_id"), at("data"))
+        {
+            return Some(Self {
+                time,
+                time_scale: TimeUnit::Seconds,
+                id,
+                channel: at("channel"),
+                extended: at("extended"),
+                fd: None,
+                brs: None,
+                esi: None,
+                rtr: at("remote"),
+                error: at("error"),
+                dir: None,
+                len: at("dlc"),
+                payload: Payload::Base64(data),
+            });
+        }
+        if let (Some(time), Some(id), Some(len), Some(data)) =
+            (at("time stamp"), at("id"), at("len"), at("d1"))
+        {
+            return Some(Self {
+                time,
+                time_scale: TimeUnit::Microseconds,
+                id,
+                channel: at("bus"),
+                extended: at("extended"),
+                fd: None,
+                brs: None,
+                esi: None,
+                rtr: None,
+                error: None,
+                dir: at("dir"),
+                len: Some(len),
+                payload: Payload::PerByte(data),
+            });
+        }
+        None
+    }
+}
+
+/// Parse decimal seconds without going through `f64`, which can't hold epoch nanoseconds.
+fn parse_seconds_ns(text: &str) -> Option<u64> {
+    let (whole, frac) = text.split_once('.').unwrap_or((text, ""));
+    if !frac.bytes().all(|b| b.is_ascii_digit()) {
+        return Some((text.parse::<f64>().ok()?.max(0.0) * 1e9).round() as u64);
+    }
+    let digits: String = frac.chars().chain("000000000".chars()).take(9).collect();
+    whole
+        .parse::<u64>()
+        .ok()?
+        .checked_mul(1_000_000_000)?
+        .checked_add(digits.parse().ok()?)
+}
+
+fn parse_hex_pairs(hex: &str) -> Option<Vec<u8>> {
+    hex.as_bytes()
+        .chunks(2)
+        .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok())
+        .collect()
+}
+
+fn parse_base64(text: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(text.len() / 4 * 3);
+    let (mut acc, mut bits) = (0u32, 0u32);
+    for c in text.trim_end_matches('=').bytes() {
+        let v = match c {
+            b'A'..=b'Z' => c - b'A',
+            b'a'..=b'z' => c - b'a' + 26,
+            b'0'..=b'9' => c - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return None,
+        };
+        acc = (acc << 6) | u32::from(v);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+        }
+    }
+    Some(out)
+}
+
+/// Read raw CAN / CAN-FD frames from a CSV written by Fieldbench, python-can or SavvyCAN.
+///
+/// A header none of them writes, or a row that can't be read, is an error with its line number.
 pub fn read_frames_csv(input: &str) -> FbResult<TraceLog> {
+    let err = |line: usize, message: String| FbError::Parse {
+        format: "csv".into(),
+        line,
+        message,
+    };
+    let mut columns: Option<FrameColumns> = None;
     let mut frames = Vec::new();
     for (line_idx, raw_line) in input.lines().enumerate() {
         let line = raw_line.trim();
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        if line_idx == 0 && line.starts_with("timestamp_ns,") {
-            continue;
-        }
-        let cols: Vec<&str> = line.split(',').collect();
-        if cols.len() < 13 {
-            continue;
-        }
-        let Ok(ts_ns) = cols[0].trim().parse::<u64>() else {
-            continue;
-        };
-        let channel = cols[2].trim().parse::<u8>().unwrap_or(0);
-        let id_str = cols[3]
-            .trim()
-            .trim_start_matches("0x")
-            .trim_start_matches("0X");
-        let Ok(id) = u32::from_str_radix(id_str, 16) else {
+        let Some(cols) = &columns else {
+            columns = Some(FrameColumns::from_header(line).ok_or_else(|| {
+                err(
+                    line_idx + 1,
+                    "unrecognized CSV header. Raw frame CSVs from Fieldbench, python-can and SavvyCAN can be read".into(),
+                )
+            })?);
             continue;
         };
-        let extended = matches!(cols[4].trim(), "1" | "true" | "TRUE");
-        let fd = matches!(cols[5].trim(), "1" | "true" | "TRUE");
-        let brs = matches!(cols[6].trim(), "1" | "true" | "TRUE");
-        let esi = matches!(cols[7].trim(), "1" | "true" | "TRUE");
-        let rtr = matches!(cols[8].trim(), "1" | "true" | "TRUE");
-        let error_frame = matches!(cols[9].trim(), "1" | "true" | "TRUE");
-        let dir = match cols[10].trim().to_ascii_lowercase().as_str() {
-            "tx" => FrameDir::Tx,
-            "sim" => FrameDir::Sim,
-            _ => FrameDir::Rx,
+        let cells: Vec<&str> = line.split(',').map(str::trim).collect();
+        let bad = |what: &str| err(line_idx + 1, format!("can't read the {what} in '{line}'"));
+        let cell = |i: usize| cells.get(i).copied().unwrap_or("");
+        let flag = |i: Option<usize>| {
+            i.is_some_and(|i| matches!(cell(i).to_ascii_lowercase().as_str(), "1" | "true"))
         };
-        let len = cols[11].trim().parse::<u8>().unwrap_or(0).min(64);
-        let hex = cols[12].trim();
-        let mut payload = Vec::with_capacity(hex.len() / 2);
-        let hbytes = hex.as_bytes();
-        let mut i = 0;
-        while i + 1 < hbytes.len() && payload.len() < 64 {
-            if let Ok(s) = std::str::from_utf8(&hbytes[i..i + 2])
-                && let Ok(b) = u8::from_str_radix(s, 16)
-            {
-                payload.push(b);
-            }
-            i += 2;
+
+        let time = cell(cols.time);
+        let ts_ns = match cols.time_scale {
+            TimeUnit::Nanoseconds => time.parse::<u64>().ok(),
+            TimeUnit::Microseconds => time.parse::<u64>().ok().and_then(|t| t.checked_mul(1000)),
+            TimeUnit::Seconds => parse_seconds_ns(time),
         }
+        .ok_or_else(|| bad("timestamp"))?;
+        let id_text = cell(cols.id).to_ascii_lowercase();
+        let id =
+            u32::from_str_radix(id_text.trim_start_matches("0x"), 16).map_err(|_| bad("CAN id"))?;
+        let len = cols
+            .len
+            .and_then(|i| cell(i).parse::<u8>().ok())
+            .map(|l| l.min(64));
+        let mut payload = match cols.payload {
+            Payload::Hex(i) => parse_hex_pairs(cell(i)),
+            Payload::Base64(i) => parse_base64(cell(i)),
+            Payload::PerByte(first) => (first..first + usize::from(len.unwrap_or(0)))
+                .map(|i| u8::from_str_radix(cell(i), 16).ok())
+                .collect(),
+        }
+        .ok_or_else(|| bad("data bytes"))?;
+        payload.truncate(64);
+
+        let extended = flag(cols.extended);
+        // Only Fieldbench's own CSV says so; elsewhere more than 8 bytes means CAN FD.
+        let fd = flag(cols.fd) || payload.len() > 8;
+        let channel = cols.channel.and_then(|i| cell(i).parse().ok()).unwrap_or(0);
         let mut f = if fd {
-            BusFrame::can_fd(ts_ns, channel, id, extended, brs, &payload)
+            BusFrame::can_fd(ts_ns, channel, id, extended, flag(cols.brs), &payload)
         } else if extended {
             BusFrame::can_ext(ts_ns, channel, id, &payload)
         } else {
             BusFrame::can(ts_ns, channel, id, &payload)
         };
-        f.esi = esi;
-        f.rtr = rtr;
-        f.error_frame = error_frame;
-        f.dir = dir;
-        if rtr {
-            f.len = len.min(8);
+        f.esi = flag(cols.esi);
+        f.rtr = flag(cols.rtr);
+        f.error_frame = flag(cols.error);
+        f.dir = match cols.dir.map(|i| cell(i).to_ascii_lowercase()).as_deref() {
+            Some("tx") => FrameDir::Tx,
+            Some("sim") => FrameDir::Sim,
+            _ => FrameDir::Rx,
+        };
+        if f.rtr {
+            f.len = len.unwrap_or(0).min(8);
         }
         frames.push(f);
+    }
+    if columns.is_none() {
+        return Err(err(0, "the CSV is empty".into()));
     }
     Ok(TraceLog::from_frames("csv", frames))
 }
